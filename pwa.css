@@ -1,0 +1,6 @@
+/* Penyesuaian tampilan saat berjalan sebagai app terpasang / TWA */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){
+  html,body{overscroll-behavior-y:none}
+}
+html.is-twa body{-webkit-touch-callout:none}
