@@ -28,3 +28,9 @@
 - `APP_CONFIG` (BACKEND_MODE, API_BASE_URL) ada di dalam `index.html`; saat ini `mock`.
 - Setiap rilis: naikkan `VERSION` di `sw.js`.
 - Login memakai `credentials:"include"`; bila API di domain lain, aktifkan CORS + cookie `SameSite=None; Secure`.
+
+## Status build (PWABuilder)
+- Package: `app.vercel.jumantikwarakas.twa`, host `jumantikwarakas.vercel.app`
+- SHA-256 keystore sudah diisi di `.well-known/assetlinks.json` (cocok dengan APK & keystore).
+- Jika upload ke Play Console memakai Play App Signing, TAMBAHKAN fingerprint dari Play Console → App integrity → App signing ke array `sha256_cert_fingerprints` (biarkan yang lama).
+- Simpan `signing.keystore` + `signing-key-info.txt` dengan aman; tanpa itu update app tidak bisa diunggah.
