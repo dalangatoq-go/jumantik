@@ -9,7 +9,10 @@
   var ok=location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1";
   if(!ok)return;
   window.addEventListener("load",function(){
-    navigator.serviceWorker.register("/sw.js",{scope:"/"}).then(function(reg){
+    navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).then(function(reg){
+      /* cari versi baru setiap aplikasi dibuka kembali; versi baru dipakai pada pembukaan berikutnya (tanpa memuat ulang saat kader sedang mengisi) */
+      try{reg.update()}catch(e){}
+      document.addEventListener("visibilitychange",function(){if(!document.hidden){try{reg.update()}catch(e){}}});
       reg.addEventListener("updatefound",function(){
         var nw=reg.installing;if(!nw)return;
         nw.addEventListener("statechange",function(){

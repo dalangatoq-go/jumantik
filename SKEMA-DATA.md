@@ -32,3 +32,6 @@ Metadata di `rumah.foto[]` dan `task_*.d.foto[]`: {id, h (SHA-256), t, gps, via:
 ## Pemasangan dan izin (v1.4.0)
 Event log: install_banner, install_tap, install_choice {o}, app_installed, pwa_state {sa, sw, bip, ios}, perm_popup, perm {k: notif|camera|geo|store, s: granted|denied|prompt|error}.
 Admin dapat melihat kader yang belum memasang aplikasi atau menolak GPS/kamera (data lokasi dan foto akan kosong).
+
+## Penyederhanaan UI (v1.5.0)
+Event baru: `photo_del {id}` (kader menghapus foto sebelum menyimpan rumah). Jenis tempat jentik (`tmp`) kini selalu bagian dari tempat yang diperiksa (`cek`), dengan label yang sama. `total` minimal sama dengan jumlah jenis `cek` yang dipilih. `info.rtrw` dibakukan dari dua isian angka menjadi bentuk "07/012"; minggu (`mg`) otomatis. Jawaban `demam=true` menawarkan pelaporan `task_kasus` dengan isian awal nama dan alamat rumah.

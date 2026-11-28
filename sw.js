@@ -1,35 +1,41 @@
-/* Service worker Jumantik Warakas — naikkan VERSION setiap rilis agar cache lama dibuang */
-const VERSION="jw-v1.4.0";
+/* Service worker Jumantik Warakas.
+   Agresif: semua berkas milik sendiri diambil dari jaringan lebih dulu, sehingga versi baru langsung dipakai
+   pada pembukaan berikutnya TANPA perlu menaikkan nomor versi. Cache hanya cadangan saat offline / sinyal lemah. */
+const CACHE="jw-cache";
 const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js",
  "/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png"];
+const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
 
 self.addEventListener("install",e=>{
-  e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>fetch(u,{cache:"reload"}).then(r=>{if(r&&r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener("message",e=>{if(e.data&&e.data.type==="SKIP_WAITING")self.skipWaiting()});
+
+function netFirst(req,key,nav){
+  return new Promise(res=>{
+    let done=false;
+    const timer=setTimeout(()=>{caches.match(key).then(h=>{if(h&&!done){done=true;res(h)}})},WAIT);
+    fetch(req).then(r=>{
+      clearTimeout(timer);
+      if(r&&r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp))}
+      if(!done){done=true;res(r)}
+    }).catch(()=>{
+      clearTimeout(timer);
+      if(done)return;
+      caches.match(key).then(h=>h||(nav?caches.match("/offline.html"):null)).then(h=>{done=true;res(h||Response.error())});
+    });
+  });
+}
 
 self.addEventListener("fetch",e=>{
   const req=e.request,url=new URL(req.url);
   if(req.method!=="GET"||url.origin!==location.origin)return;      /* API & pihak ketiga: langsung ke jaringan */
   if(url.pathname.startsWith("/.well-known/")||url.pathname==="/sw.js")return;
-
-  if(req.mode==="navigate"){                                        /* halaman: jaringan dulu, cadangan cache */
-    e.respondWith(fetch(req).then(r=>{
-      if(r&&r.ok){const cp=r.clone();caches.open(VERSION).then(c=>c.put("/index.html",cp))}
-      return r;
-    }).catch(()=>caches.match("/index.html").then(r=>r||caches.match("/offline.html"))));
-    return;
-  }
-  e.respondWith(caches.match(req).then(hit=>{                       /* aset: cache dulu, perbarui di latar */
-    const net=fetch(req).then(r=>{
-      if(r&&r.ok){const cp=r.clone();caches.open(VERSION).then(c=>c.put(req,cp))}
-      return r;
-    }).catch(()=>hit);
-    return hit||net;
-  }));
+  if(req.mode==="navigate"){e.respondWith(netFirst(req,"/index.html",true));return}
+  e.respondWith(netFirst(req,req,false));
 });
 
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(_){d={body:e.data?e.data.text():""}}

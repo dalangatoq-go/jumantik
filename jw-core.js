@@ -18,7 +18,7 @@ function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="und
  var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy});if(!it.length)return;busy=1;
  fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})})
  .then(function(r){if(!r.ok)throw 0;return r.json().catch(function(){return{}})})
- .then(function(j){wr(K.syn,it[it.length-1].s);if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}})
+ .then(function(j){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}})
  .catch(function(){}).then(function(){busy=0})}
 function rec(ev,d){var e=log(ev,d);sync();return e}
 function gps(){return new Promise(function(ok){if(!navigator.geolocation)return ok({err:"na"});var dn=0,t=setTimeout(function(){if(!dn){dn=1;ok({err:"timeout"})}},9000);
@@ -34,7 +34,8 @@ document.addEventListener("paste",function(e){if(!cur)return;cur.paste++;var t="
 document.addEventListener("drop",function(){if(cur)cur.drop++},true);
 document.addEventListener("visibilitychange",function(){if(cur&&document.hidden)cur.hid++});
 addEventListener("online",sync);
-window.JWCore={gps:gps,now:now,begin:begin,end:end,rec:rec,log:log,sync:sync,archive:archive,dev:dev,dump:function(){return{dev:dev,log:rd(K.log,[]),arsip:rd(K.arc,[])}}};
+function pending(){var sy=+rd(K.syn,0);return rd(K.log,[]).filter(function(e){return e.s>sy&&(e.ev==="house_add"||e.ev==="house_edit"||e.ev==="house_del"||String(e.ev).indexOf("task_")===0)}).length}
+window.JWCore={pending:pending,gps:gps,now:now,begin:begin,end:end,rec:rec,log:log,sync:sync,archive:archive,dev:dev,dump:function(){return{dev:dev,log:rd(K.log,[]),arsip:rd(K.arc,[])}}};
 var tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(_){}
 log("app_open",{tz:tz,v:(window.JW_PWA||{}).version});sync();
 })();

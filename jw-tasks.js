@@ -7,6 +7,7 @@ kasus:{n:"Lapor Dugaan Kasus DBD",f:[["rmh","Nama kepala keluarga / alamat","tex
 umum:{n:"Periksa Titik Umum / Rawan",f:[["jenis","Jenis tempat","pick",["Selokan / got","Tempat sampah / TPS","Lahan kosong","Kuburan","Bengkel / tumpukan ban","Sekolah / masjid / pos","Pasar / ruko","Lainnya"]],["rmh","Nama tempat / RT","text"],["genang","Ada genangan air?","pick",["Ya","Tidak"]],["jentik","Hasil periksa jentik","pick",["Ditemukan jentik","Tidak ditemukan"]],["aksi","Tindakan","multi",["Dikuras / dibersihkan","Ditutup","Diberi abate","Dilaporkan ke koordinator","Belum ada tindakan"]],["foto","Foto lokasi","foto"]]},
 kendala:{n:"Lapor Kendala & Stok",f:[["jenis","Kendala yang dihadapi","multi",["Stok abate habis","Warga menolak diperiksa","Rumah sulit dijangkau","Alat tidak tersedia","Lainnya"]],["cat","Catatan (opsional)","text",null,1]]}};
 var cur=null,err="";
+function head(x){return"<h3>"+x+'<button data-x aria-label="Tutup">'+ico("x")+"</button></h3>"}
 function rd(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
 function chip(k,v,l,on){return'<button class="tj-chip'+(on?" on g":"")+'" data-jt="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+!!on+'">'+l+'</button>'}
 function body(){var v=cur.v,h="";T[cur.k].f.forEach(function(f){var k=f[0],ty=f[2],o=f[3];h+='<div class="tg-fld"><span>'+f[1]+'</span>';
@@ -32,5 +33,5 @@ document.addEventListener("click",function(e){if(!cur)return;var b=e.target.clos
  if(b.hasAttribute("data-jts"))return save();var k=b.dataset.jt,v=b.dataset.v,f=T[cur.k].f.filter(function(z){return z[0]===k})[0];
  if(f[2]==="multi"){var a=cur.v[k]||(cur.v[k]=[]),i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else cur.v[k]=v;err="";paint()});
 document.addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.jti;if(k&&cur)cur.v[k]=e.target.value});
-window.JWTasks={open:function(k){cur={k:k,v:{}};err="";JWCore.begin();sheet(head(T[k].n)+'<div id="jtb">'+body()+"</div>")},all:rd};
+window.JWTasks={open:function(k,pre){cur={k:k,v:pre||{}};err="";JWCore.begin();sheet(head(T[k].n)+'<div id="jtb">'+body()+"</div>")},all:rd};
 })();
