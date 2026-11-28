@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "theme_color": "#1b9b2d",
-  "background_color": "#1b9b2d",
+  "theme_color": "#6665d3",
+  "background_color": "#6665d3",
   "categories": [
     "health",
     "social"
