@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6665d3"><meta name="color-scheme" content="light"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jumantik"><meta name="format-detection" content="telephone=no"><title>Jumantik Warakas</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="pwa.css">
 <script src="config.js"></script><script src="jw-install.js"></script><script src="jw-core.js"></script><script src="jw-photo.js"></script><script src="jw-tasks.js"></script><script src="pwa.js"></script>
@@ -1719,6 +1719,7 @@ const a=e.target.closest("[data-up]"),t=e.target.closest("[data-uptab]");if(t){t
 if(a.dataset.up==="back")close();else if(a.dataset.up==="msg"){const id=uid;close();Obrolan.openWith(id,user(id))}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el().hidden)close()});
 return{open,close}})();
+window.UserProf=UserProf;
 const Menu=(()=>{const I=[["user","Profil Saya","prof"],["task","Formulir Pemantauan Jentik","tugas"],["info","Bantuan","bantuan"],["chat","Obrolan","obrolan"],["grp","Daftar Kader","dir"],["book","Panduan PSN 3M Plus","guide"],["info","Tentang Aplikasi","about"]];
 const head=t=>`<h3>${t}<button data-x aria-label="Tutup">${ico("x")}</button></h3>`;
 function open(){sheet(`${head("Menu")}<div class="hd">${face(ME)}<div><b>${esc(ME.nama)}</b><small>${esc(Perm.roles[ME.role]||"")}${ME.wilayah?" · "+esc(ME.wilayah):""}</small></div></div><div style="margin-top:8px">${I.map(x=>`<button class="mn" data-mn="${x[2]}">${ico(x[0])}${x[1]}</button>`).join("")}<button class="mn d" data-mn="out">${ico("x")}Keluar</button></div>`)}
@@ -2081,19 +2082,7 @@ $("goAct").addEventListener("click",open);
 </style>
 
 
-<script id="pwa-zoom-guard">
-(function () {
-  "use strict";
-  ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
-    document.addEventListener(type, function (event) {
-      event.preventDefault();
-    }, { passive: false });
-  });
-  document.addEventListener("wheel", function (event) {
-    if (event.ctrlKey) event.preventDefault();
-  }, { passive: false });
-})();
-</script>
+<!-- Zoom is intentionally left available for accessibility; no global pinch-zoom blocker. -->
 
 
 <!-- JUMANTIK UI/UX PRODUCTION POLISH LAYER
@@ -2724,4 +2713,215 @@ nav .bdg{background:var(--jw-mint);color:var(--jw-ink);border:2px solid var(--jw
 #wl .wb{border-left:4px solid var(--jw-mint)}
 
 </style>
+
+<script id="jw-native-ux-layer">
+/* JUMANTIK NATIVE UX LAYER — progressive enhancement; existing business logic stays intact. */
+(function(){
+  'use strict';
+  var d=document,w=window,de=d.documentElement,body=d.body;
+  var nav=d.querySelector('nav');
+  var navKeys={beranda:1,tugas:1,obrolan:1,bantuan:1,profil:1};
+  var tabEntry=!!(history.state&&history.state.jwRootTab);
+  var sheetEntry=false,userEntry=false,userOpener=null,pendingTab=null;
+  var sheetWasOpen=false;
+  var userWasOpen=false;
+
+  function hashRoute(){var m=(location.hash||'').match(/^#\/(\w+)/);return m?m[1]:'beranda'}
+  function fireHashChange(oldURL){
+    try{w.dispatchEvent(new HashChangeEvent('hashchange',{oldURL:oldURL||location.href,newURL:location.href}))}
+    catch(_){var ev=d.createEvent('Event');ev.initEvent('hashchange',false,false);w.dispatchEvent(ev)}
+  }
+  function setRootTab(key){
+    if(!navKeys[key])return;
+    var current=hashRoute(),oldURL=location.href;
+    if(current===key && !/^#\/(obrolan|bantuan)\//.test(location.hash||'')){
+      w.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      return;
+    }
+    var next='#/'+key;
+    var segments=(location.hash||'').replace(/^#\//,'').split('/').filter(Boolean);
+    if(key==='beranda' && tabEntry){
+      /* Lewati seluruh detail dan tab aktif, langsung kembali ke akar Beranda. */
+      history.go(-Math.max(1,segments.length));
+      return;
+    }
+    if(tabEntry && key!=='beranda' && segments.length>1){
+      /* Kembali dulu ke akar tab aktif, lalu ganti tab tanpa menyisakan riwayat detail. */
+      pendingTab=key;history.go(-(segments.length-1));return;
+    }
+    if(current==='beranda' && key!=='beranda'){
+      history.pushState(Object.assign({},history.state||{},{jwRootTab:true,jwTab:key}),'',next);
+      tabEntry=true;
+    }else{
+      history.replaceState(Object.assign({},history.state||{},{jwRootTab:tabEntry||current!=='beranda',jwTab:key}),'',next);
+      tabEntry=!!(history.state&&history.state.jwRootTab);
+    }
+    fireHashChange(oldURL);
+  }
+
+  /* Top-level tab changes replace one another; detail routes retain normal Back history. */
+  if(nav)nav.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a[data-r]');
+    if(!a)return;
+    var key=a.dataset.r;
+    if(!navKeys[key])return;
+    e.preventDefault();e.stopImmediatePropagation();setRootTab(key);
+  },true);
+
+  function sheetOpen(){var x=d.getElementById('sh');return !!(x&&x.classList.contains('on'))}
+  function userOpen(){var x=d.getElementById('upv');return !!(x&&!x.hidden)}
+  function closeSheetFromBack(){
+    var x=d.querySelector('#sh [data-x]');
+    if(x){x.click();return}
+    var sh=d.getElementById('sh');if(sh)sh.classList.remove('on');
+    body.classList.remove('sh-open');
+    d.querySelectorAll('#apph>.app,#apph>nav,#obRoom').forEach(function(el){el.removeAttribute('inert')});
+  }
+  function observeSheet(){
+    var sh=d.getElementById('sh');if(!sh||!w.MutationObserver)return;
+    sheetWasOpen=sheetOpen();
+    new MutationObserver(function(){
+      var now=sheetOpen();
+      if(now&&!sheetWasOpen){
+        /* If another full-screen overlay is opened from the menu, replace this marker. */
+        if(!sheetEntry){history.pushState(Object.assign({},history.state||{},{jwSheet:true}),'',location.href);sheetEntry=true}
+      }else if(!now&&sheetWasOpen){
+        if(sheetEntry && history.state && history.state.jwSheet){sheetEntry=false;history.back()}
+        else sheetEntry=false;
+      }
+      sheetWasOpen=now;
+    }).observe(sh,{attributes:true,attributeFilter:['class']});
+  }
+  observeSheet();
+
+  /* Menu actions that navigate away replace the sheet marker before the app's own click handler runs. */
+  d.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#sh [data-mn]');
+    if(!b||!sheetEntry)return;
+    var k=b.dataset.mn;
+    if(k==='dir'||k==='guide'||k==='about')return;
+    if(history.state&&history.state.jwSheet){history.replaceState(Object.assign({},history.state,{jwSheet:false}),'',location.href)}
+    sheetEntry=false;
+  },true);
+
+  /* User profile is a full-screen page and participates in Android Back history. */
+  d.addEventListener('click',function(e){
+    var msg=e.target&&e.target.closest&&e.target.closest('#upv [data-up="msg"]');
+    if(msg&&userEntry){
+      userEntry=false;
+      /* Replace the profile overlay entry with the conversation root; the room itself adds one detail entry. */
+      history.replaceState(Object.assign({},history.state||{},{jwUserProfile:false,jwRootTab:false,jwTab:'obrolan'}),'',location.pathname+location.search+'#/obrolan');
+    }
+  },true);
+  function hookUserProfile(){
+    var UP=w.UserProf;if(!UP||UP.__nativeBackHook)return;
+    var open=UP.open,close=UP.close;
+    UP.open=function(id){
+      var fromSheet=sheetOpen()&&history.state&&history.state.jwSheet;
+      if(fromSheet){
+        history.replaceState(Object.assign({},history.state,{jwSheet:false,jwUserProfile:true}),'',location.href);
+        sheetEntry=false;
+      }
+      var opener=d.activeElement;
+      var result=open.apply(this,arguments);
+      var isOther=userOpen();
+      if(isOther)userOpener=opener;
+      if(isOther){
+        if(!fromSheet)history.pushState(Object.assign({},history.state||{},{jwUserProfile:true}),'',location.href);
+        userEntry=true;body.classList.add('user-profile-open');
+        d.querySelectorAll('#apph>.app,#apph>nav').forEach(function(el){el.setAttribute('inert','')});
+        var up=d.getElementById('upv');if(up){up.setAttribute('tabindex','-1');setTimeout(function(){var b=up.querySelector('button:not([disabled])');try{(b||up).focus({preventScroll:true})}catch(_){}},0)}
+      }
+      return result;
+    };
+    UP.close=function(fromBack){
+      var result=close.apply(this,arguments);
+      body.classList.remove('user-profile-open');
+      d.querySelectorAll('#apph>.app,#apph>nav').forEach(function(el){el.removeAttribute('inert')});
+      if(!fromBack&&userEntry&&history.state&&history.state.jwUserProfile){userEntry=false;history.back()}
+      else if(fromBack)userEntry=false;
+      if(userOpener&&userOpener.isConnected&&userOpener.focus&&!d.querySelector('#upv [data-up="msg"]:focus')){try{userOpener.focus({preventScroll:true})}catch(_){}}
+      userOpener=null;
+      return result;
+    };
+    UP.__nativeBackHook=true;
+  }
+  hookUserProfile();
+
+  /* Popstate priority: dismiss the topmost custom page before allowing route navigation. */
+  w.addEventListener('popstate',function(e){
+    if(sheetOpen()){
+      sheetEntry=false;
+      closeSheetFromBack();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if(userOpen()){
+      userEntry=false;
+      if(w.UserProf)w.UserProf.close(true);
+      else{var up=d.getElementById('upv');if(up)up.hidden=true;body.style.overflow=''}
+      e.stopImmediatePropagation();
+      return;
+    }
+    if(pendingTab){
+      var target=pendingTab;pendingTab=null;
+      history.replaceState(Object.assign({},history.state||{},{jwRootTab:true,jwTab:target}),'','#/'+target);
+      tabEntry=true;fireHashChange();e.stopImmediatePropagation();return;
+    }
+    tabEntry=!!(history.state&&history.state.jwRootTab);
+  },true);
+
+  /* Escape dismisses the topmost page; Backspace remains a text-editing key. */
+  d.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(sheetOpen()){e.preventDefault();closeSheetFromBack();return}
+    if(userOpen()){e.preventDefault();if(w.UserProf)w.UserProf.close();return}
+  },true);
+
+  /* Keep scroll gestures inside their intended surface and avoid background scroll bleed. */
+  var style=d.createElement('style');style.id='jw-native-ux-final';
+  style.textContent=`
+    :root{--jw-system-nav-space:env(safe-area-inset-bottom,0px)}
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-x:none}
+    body{overscroll-behavior-x:none}
+    body.sh-open,body.user-profile-open{overflow:hidden!important;overscroll-behavior:none!important}
+    #sh,#upv,#dv{overscroll-behavior:contain}
+    #sh>div,#upv,.or-m,.jh-chat-log,.act-scroll,.sc{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+    #obRoom{overscroll-behavior:contain;touch-action:pan-y}
+    #obRoom .or-h{position:sticky;top:0;z-index:4}
+    #obRoom .or-m{min-height:0;overscroll-behavior-y:contain;overflow-y:auto;scrollbar-width:thin}
+    #obRoom .or-compose-wrap{position:sticky;bottom:0;z-index:4;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+    nav{padding-bottom:env(safe-area-inset-bottom,0px);transition:transform .18s ease,opacity .18s ease}
+    nav a,button,[role=button]{touch-action:manipulation}
+    button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--jw-primary,#6665d3);outline-offset:2px}
+    #sp{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100svh!important;box-sizing:border-box!important;background:#fff!important;color:#302e9b!important;z-index:2147483000!important;padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+    #sp:before,#sp:after{opacity:.35}
+    #sp .lw{background:transparent!important;box-shadow:none!important;border-radius:0!important;animation:none!important}
+    #sp .lw img{filter:none!important}
+    #sp h1{color:#302e9b!important}
+    #sp p{color:#5b5a78!important}
+    #sp .dev{bottom:calc(3.2vh + 36px + env(safe-area-inset-bottom,0px))!important}
+    #sp .dev span{color:#77768e!important}
+    #sp .bar{bottom:calc(3.2vh + env(safe-area-inset-bottom,0px))!important}
+    #sp .bar .pc{color:#302e9b!important;text-shadow:none!important}
+    #sp .bar .tk{background:#e9e9f4!important;box-shadow:none!important}
+    @media(prefers-reduced-motion:reduce){nav,#sp{transition:none!important}#sh.on{animation:none!important}}
+    @media(max-width:899px){body.kb nav{transform:translateY(calc(100% + 6px));opacity:0;pointer-events:none}}
+  `;
+  d.head.appendChild(style);
+
+  /* Backspace must never act as app navigation. It edits only an editable target. */
+  d.addEventListener('keydown',function(e){
+    if(e.key!=='Backspace')return;
+    var t=e.target,editable=!!(t&&((t.matches&&t.matches('input,textarea,[contenteditable="true"],[contenteditable=""]'))||t.isContentEditable));
+    if(!editable && !e.defaultPrevented){/* no app-level back action */}
+  },true);
+
+  /* Mark installed display mode for diagnostics without changing the application flow. */
+  function mode(){var m='browser';try{if(matchMedia('(display-mode: standalone)').matches)m='standalone';else if(matchMedia('(display-mode: fullscreen)').matches)m='fullscreen';else if(document.referrer.indexOf('android-app://')===0)m='twa'}catch(_){}de.dataset.jwDisplayMode=m}
+  mode();
+  ['standalone','fullscreen','minimal-ui'].forEach(function(x){try{var q=matchMedia('(display-mode: '+x+')');q.addEventListener?q.addEventListener('change',mode):q.addListener(mode)}catch(_){}});
+})();
+
+</script>
 </body></html>

@@ -34,3 +34,11 @@
 - SHA-256 keystore sudah diisi di `.well-known/assetlinks.json` (cocok dengan APK & keystore).
 - Jika upload ke Play Console memakai Play App Signing, TAMBAHKAN fingerprint dari Play Console → App integrity → App signing ke array `sha256_cert_fingerprints` (biarkan yang lama).
 - Simpan `signing.keystore` + `signing-key-info.txt` dengan aman; tanpa itu update app tidak bisa diunggah.
+
+## UX dan warna system navigation bar
+- `twa/twa-manifest.json` sudah diarahkan ke `navigationColor: #000000` dan `navigationColorDark: #000000`.
+- Latar peluncuran TWA dan `manifest.webmanifest` sudah putih.
+- `themeColor` tetap indigo untuk identitas/status bar aplikasi.
+- Setelah perubahan konfigurasi TWA, APK/AAB perlu dibuild ulang; file manifest tidak mengubah APK yang sudah terpasang.
+- Splash HTML memenuhi viewport web. Menyembunyikan system navigation bar Android hanya selama splash memerlukan implementasi native Android dan tidak dapat dijamin oleh HTML/CSS/manifest saja. Lihat `TWA-NAVIGATION-BAR.md`.
+- Rincian perubahan navigasi, scroll, keyboard, dan batasan pengujian ada di `AUDIT-UI-UX-IMPLEMENTASI.md`.

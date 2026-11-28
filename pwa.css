@@ -1,6 +1,11 @@
-/* Penyesuaian tampilan saat berjalan sebagai app terpasang / TWA */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Jumantik Warakas — native-feel PWA presentation layer */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-x:none}
+body{overscroll-behavior-x:none}
 @media (display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){
   html,body{overscroll-behavior-y:none}
 }
 html.is-twa body{-webkit-touch-callout:none}
+button,a,[role=button]{touch-action:manipulation}
+input,textarea,select{font-size:16px}
+:focus-visible{outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

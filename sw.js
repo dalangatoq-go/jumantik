@@ -1,7 +1,7 @@
 /* Service worker Jumantik Warakas.
-   Agresif: semua berkas milik sendiri diambil dari jaringan lebih dulu, sehingga versi baru langsung dipakai
-   pada pembukaan berikutnya TANPA perlu menaikkan nomor versi. Cache hanya cadangan saat offline / sinyal lemah. */
-const CACHE="jw-cache";
+   Semua berkas milik sendiri diambil dari jaringan lebih dulu; cache menjadi cadangan saat offline/sinyal lemah.
+   Naikkan nama CACHE saat perubahan shell perlu mengganti cache lama secara bersih. */
+const CACHE="jw-cache-native-ux-v2";
 const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js",
  "/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png"];
 const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
