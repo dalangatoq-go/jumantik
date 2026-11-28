@@ -935,7 +935,32 @@ input, textarea, select, button {
 }
 </style>
 
-</head><body class="bgl">
+<style id="tk-css">
+.tk-sec{display:flex;flex-direction:column;gap:10px}
+.tk-h{margin:8px 2px 0;font-size:16px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--tx)}
+.tk-h small{flex-basis:100%;font-weight:500;font-size:13px;color:#4d5953;margin-top:-4px}
+.tk-tag{font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px}
+.tk-tag.a{background:#087D25;color:#fff}.tk-tag.i{background:#e1e7ec;color:#38444e}
+.tk-list{display:flex;flex-direction:column;gap:10px}
+.tk-act{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:11px 12px 11px 12px;border-radius:18px;background:#f2fbf1;border:2px solid #b9e4bd;text-align:left;color:var(--tx)}
+.tk-act:active{transform:scale(.985);background:#e3f6e1}
+.tk-ic{width:46px;height:46px;border-radius:14px;background:#087D25;color:#fff;display:grid;place-items:center;flex:none}.tk-ic .i{font-size:26px}
+.tk-tx{flex:1;display:flex;flex-direction:column;gap:1px}.tk-tx b{font-size:16px;line-height:1.25}.tk-tx small{font-size:13.5px;color:#4d5953;line-height:1.35}
+.tk-go{width:32px;height:32px;border-radius:50%;background:#087D25;color:#fff;display:grid;place-items:center;flex:none}.tk-go .i{font-size:22px}
+.tk-n{min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#c62828;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;flex:none}
+.tk-act.urg{background:#fff4f2;border-color:#f3b7b0}.tk-act.urg .tk-ic,.tk-act.urg .tk-go{background:#c62828}
+.tk-act.alt{background:#fff;border-color:#9fd6a5}.tk-act.alt .tk-ic{background:#e6f6e3;color:#087D25}.tk-act.alt .tk-go{background:#e6f6e3;color:#087D25}
+.tk-ig{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tk-inf{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px;border-radius:18px;background:#f6f8fa;border:1px solid #dde3e8;text-align:left;color:var(--tx);min-height:124px}
+.tk-v{font-size:28px;font-weight:800;line-height:1;color:#17231c;margin-bottom:2px}
+.tk-inf b{font-size:15px;line-height:1.25}.tk-inf small{font-size:13px;color:#4d5953;line-height:1.35}
+.tk-lh{margin-top:auto;padding-top:6px;font-size:13px;font-weight:700;color:#38444e;display:flex;align-items:center}.tk-lh .i{font-size:18px}
+.tk-inf.w{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px}.tk-inf.w .tk-lh{margin:0;padding:0}
+.tk-inf:active{background:#eceff2}
+.tk-warn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:#fff6dd;border:2px solid #f0d58a;color:#5e4500;min-height:64px}.tk-warn small{display:block;font-size:13px}.tk-warn>.i{font-size:26px;flex:none}.tk-warn>span{flex:1}
+.tk-act:focus-visible,.tk-inf:focus-visible,.tk-warn:focus-visible,.tq-hero:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tk-act:active{transform:none}}
+</style><style id="ob-fix">.or-peer{flex:1;min-width:0;display:flex;align-items:center;gap:12px}.or-peer .or-n{flex:1;min-width:0}.or-h-status{width:10px;height:10px;border-radius:50%;flex:none;display:none}.or-h-status.on{display:block}</style></head><body class="bgl">
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M9 16.200 4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z"/></symbol><symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.800l5.600-5.600L12 4l-8 8 8 8 1.400-1.400L7.800 13H20z"/></symbol><symbol id="drop" viewBox="0 0 24 24"><path d="M12 2.700c-3.500 4.300-6 7.600-6 10.800a6 6 0 0 0 12 0c0-3.200-2.500-6.500-6-10.800z"/></symbol><symbol id="trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z"/></symbol><symbol id="pipe" viewBox="0 0 24 24"><path d="M3 9h12a3 3 0 0 1 3 3v3h3v2h-5v-5a1 1 0 0 0-1-1H3z"/></symbol><symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.500L18.500 9zM8 13h8v2H8zm0 4h8v2H8z"/></symbol><symbol id="bug" viewBox="0 0 24 24"><path d="M12 7a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4zM4 12h3v2H4zm13 0h3v2h-3zM5 7l2.500 2L6 10.500 3.500 8.500zm14 0-1.500 1.500L16.500 10 19 8zM5 18l2.500-2 1.500 1.500-2.500 2zm14 0-2.500-2-1.500 1.500 2.500 2zM9 4h6v2H9z"/></symbol><symbol id="img" viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.500 13.500l2.500 3 3.500-4.500 4.500 6H5z"/></symbol><symbol id="warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></symbol><symbol id="search" viewBox="0 0 24 24"><path d="M15.500 14h-.8l-.3-.3A6.500 6.500 0 1 0 14 15.500l.3.3v.8l5 5 1.500-1.500zm-6 0a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z"/></symbol><symbol id="pin" viewBox="0 0 24 24"><path d="M16 9V4h1V2H7v2h1v5l-2 2v2h5.200v7h1.600v-7H18v-2z"/></symbol><symbol id="mute" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM4.300 3 3 4.300l3.300 3.300C6.100 8.100 6 8.600 6 9.200V16l-2 2v1h14.700l1.900 1.900 1.300-1.300zM18 15.500V11c0-3.100-1.600-5.600-4.500-6.300V3.500a1.500 1.500 0 0 0-3 0v1.200c-.6.100-1.100.4-1.600.7z"/></symbol><symbol id="mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.900V21h2v-3.100A7 7 0 0 0 19 11z"/></symbol><symbol id="attach" viewBox="0 0 24 24"><path d="M16.500 6v11.500a4 4 0 0 1-8 0V5a2.500 2.500 0 0 1 5 0v10.500a1 1 0 0 1-2 0V6H10v9.500a2.500 2.500 0 0 0 5 0V5a4 4 0 0 0-8 0v12.500a5.500 5.500 0 0 0 11 0V6z"/></symbol><symbol id="newchat" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-3 9h-4v4h-2v-4H7V9h4V5h2v4h4z"/></symbol><symbol id="tk2" viewBox="0 0 24 24"><path d="M.4 13.400 6 19l1.400-1.400L1.800 12m20.400-6.600L11.700 16l-4.200-4.200-1.400 1.400 5.600 5.800L23.700 7M18 7l-1.400-1.400-6.300 6.300 1.400 1.400z"/></symbol><symbol id="grp" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.300 0-7 1.200-7 3.500V19h14v-2.500C15 14.200 10.300 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.200.8 2 2 2 3.400V19h6v-2.500c0-2.300-4.700-3.500-7-3.500z"/></symbol><symbol id="qc" viewBox="0 0 64 64"><path d="M22 10l-4 7H10a6 6 0 0 0-6 6v28a6 6 0 0 0 6 6h44a6 6 0 0 0 6-6V23a6 6 0 0 0-6-6h-8l-4-7z" fill="#1aa043"/><circle cx="32" cy="37" r="12.500" fill="#fff"/><circle cx="32" cy="37" r="7" fill="#1aa043"/></symbol>
 <symbol id="qs" viewBox="0 0 64 64"><path d="M4 56L60 32 4 8v18l32 6-32 6z" fill="#1aa043"/></symbol>
@@ -1377,18 +1402,26 @@ const nxt=(f,k)=>{const st=STP(f),a=st.slice(st.indexOf(k)+1);return S.ret?(a.fi
 const recent=()=>[...new Set(rows.map(r=>r.alamat))].slice(-4).reverse();
 const blank=al=>{JWCore.begin();return{id:null,nama:"",alamat:al||"",st:null,total:"",pos:null,posCount:"",m3:null,tmp:[],aksi:[],cek:[],demam:null,foto:[],fotoReq:Math.random()<0.2,ket:""}};
 const sub=t=>`<div class="tg-top"><button class="tg-link" data-a="hub">${ico("back")}Kembali</button><b>${t}</b></div>`;
-function hub(){const s=st(),op=!I.rtrw.trim()||!I.jum.trim(),ok=s.abj!==null&&s.abj>=95;
+function hub(){const s=st(),op=!I.rtrw.trim()||!I.jum.trim(),ok=s.abj!==null&&s.abj>=95,fu=rows.filter(r=>r.pos&&!(r.fu&&r.fu.length)).length;
+const act=(a,ic,t,d,c,n)=>`<button class="tk-act${c?" "+c:""}" data-a="${a}"><span class="tk-ic">${ico(ic)}</span><span class="tk-tx"><b>${t}</b><small>${d}</small></span>${n?`<span class="tk-n" role="img" aria-label="${n} menunggu">${n}</span>`:""}<span class="tk-go" aria-hidden="true">${ico("chv")}</span></button>`;
+const inf=(a,v,t,d,vs)=>`<button class="tk-inf" data-a="${a}"><span class="tk-v"${vs?` style="${vs}"`:""}>${v}</span><b>${t}</b><small>${d}</small><span class="tk-lh">Lihat ${ico("chv")}</span></button>`;
 return`<p class="tg-subtitle">${SUB}</p>${err()}
-<button class="tq-hero" data-a="add"><span class="ic">${ico("task")}</span><span><b>Periksa Rumah Baru</b><small>${op?"Lengkapi Data Kegiatan dulu":"Mulai tanya jawab · rumah ke-"+(s.n+1)}</small></span></button>
-<div class="tq-grid">
-<button class="tq-c${op?" warn":""}" data-a="open:info"><span class="ic">${ico("cal")}</span><b>Data Kegiatan</b><small>${op?"Perlu diisi dulu":"RT/RW "+esc(I.rtrw)+" · Minggu ke-"+I.mg}</small></button>
-<button class="tq-c" data-a="open:list"><span class="ic">${ico("doc")}</span><span class="v">${s.n}</span><b>Daftar Rumah</b><small>${s.n?s.p+" positif, "+s.g+" negatif":"Belum ada rumah dicatat"}</small></button>
-<button class="tq-c" data-a="open:abj"><span class="ic">${ico("bars")}</span><span class="v" style="${s.abj===null||ok?"":"color:#a31f1f"}">${s.abj===null?"-":pc(s.abj)}</span><b>Angka Bebas Jentik</b><small>${s.abj===null?"Belum ada data":ok?"Memenuhi target 95%":"Di bawah target 95%"}</small></button>
-<button class="tq-c" data-a="open:share"><span class="ic">${ico("share")}</span><b>Bagikan Laporan</b><small>Salin untuk WhatsApp atau Excel</small></button>
-<button class="tq-c" data-a="jt:ulang"><span class="ic">${ico("bug")}</span><b>Kunjungan Ulang</b><small>${rows.filter(r=>r.pos&&!(r.fu&&r.fu.length)).length} rumah positif belum dicek ulang</small></button>
-<button class="tq-c" data-a="jt:kasus"><span class="ic">${ico("warn")}</span><b>Lapor Dugaan Kasus</b><small>Warga demam / diduga DBD</small></button>
-<button class="tq-c" data-a="jt:umum"><span class="ic">${ico("drop")}</span><b>Titik Umum</b><small>Selokan, TPS, lahan kosong</small></button>
-<button class="tq-c" data-a="jt:kendala"><span class="ic">${ico("chat")}</span><b>Kendala &amp; Stok</b><small>Abate habis, warga menolak</small></button></div>`}
+${op?`<button class="tk-warn" data-a="open:info">${ico("warn")}<span><b>Lengkapi Data Kegiatan dulu</b><small>RT/RW dan nama jumantik wajib diisi sebelum memeriksa rumah</small></span>${ico("chv")}</button>`:""}
+<section class="tk-sec" aria-labelledby="tk-h1"><h2 class="tk-h" id="tk-h1"><span class="tk-tag a">AKSI</span>Kerjakan sekarang<small>Ketuk untuk mengisi formulir atau mengirim laporan</small></h2>
+<button class="tq-hero" data-a="add"><span class="ic">${ico("task")}</span><span style="flex:1"><b>Periksa Rumah Baru</b><small>${op?"Lengkapi Data Kegiatan dulu":"Mulai tanya jawab · rumah ke-"+(s.n+1)}</small></span><span class="tk-go" style="background:rgba(255,255,255,.24)" aria-hidden="true">${ico("chv")}</span></button>
+<div class="tk-list">
+${act("jt:ulang","bug","Kunjungan Ulang",fu?fu+" rumah positif belum dicek ulang":"Cek ulang rumah yang positif jentik","",fu)}
+${act("jt:kasus","warn","Lapor Dugaan Kasus","Warga demam atau diduga DBD","urg")}
+${act("jt:umum","drop","Periksa Titik Umum","Selokan, TPS, lahan kosong, kuburan")}
+${act("jt:kendala","chat","Lapor Kendala &amp; Stok","Abate habis, warga menolak, alat kurang")}
+${act("open:share","share","Bagikan Laporan","Salin untuk WhatsApp atau Excel","alt")}
+</div></section>
+<section class="tk-sec" aria-labelledby="tk-h2"><h2 class="tk-h" id="tk-h2"><span class="tk-tag i">INFO</span>Ringkasan minggu ini<small>Hanya untuk dilihat, tidak mengubah data</small></h2>
+<div class="tk-ig">
+${inf("open:list",s.n,"Daftar Rumah",s.n?s.p+" positif, "+s.g+" negatif":"Belum ada rumah dicatat")}
+${inf("open:abj",s.abj===null?"-":pc(s.abj),"Angka Bebas Jentik",s.abj===null?"Belum ada data":ok?"Memenuhi target 95%":"Di bawah target 95%",s.abj===null||ok?"":"color:#a31f1f")}
+<button class="tk-inf w" data-a="open:info"><span class="tk-tx"><b>Data Kegiatan</b><small>${op?"Belum lengkap":"RT/RW "+esc(I.rtrw)+" · Minggu ke-"+I.mg}</small></span><span class="tk-lh">Ubah ${ico("chv")}</span></button>
+</div></section>`}
 function listV(){const s=st();return sub("Daftar Rumah ("+s.n+")")+`<div class="tg-card">${rows.length?rows.map((r,i)=>`<button class="tj-row" data-a="edit:${r.id}"><span class="tj-n">${i+1}</span><span style="flex:1"><b>${esc(r.nama)}</b><br><small>${esc(r.alamat)} · ${r.total||"-"} kontainer${kt(r)?" · "+esc(kt(r)):""}</small></span>${r.st&&r.st!=="periksa"?`<span class="tg-badge">${r.st==="kosong"?"Kosong":"Menolak"}</span>`:bdg(r.pos)}<span class="tj-m">${r.m3?"3M Ya":"3M Belum"}</span></button>`).join(""):`<p>Belum ada rumah dicatat.</p><button class="tg-btn" data-a="add">${ico("task")}Periksa Rumah Baru</button>`}</div>`}
 function abjV(){const s=st(),ok=s.abj!==null&&s.abj>=95;return sub("Angka Bebas Jentik")+`<div class="tg-card"><div class="tg-pct"><h3>ABJ minggu ke-${I.mg}</h3><b style="${s.abj===null?"":ok?"":"color:#a31f1f"}">${s.abj===null?"-":pc(s.abj)}</b></div><div class="tg-bar"><i style="width:${s.abj||0}%"></i></div><p style="margin-top:6px"><small>${s.abj===null?"Belum ada rumah yang diperiksa.":ok?"Memenuhi target nasional (95% atau lebih).":"Di bawah target 95%. Rumah positif perlu tindak lanjut."}</small></p><div class="tg-stats" style="grid-template-columns:repeat(4,1fr)"><div><b>${s.n}</b><span>Diperiksa</span></div><div><b style="color:#a31f1f">${s.p}</b><span>Positif</span></div><div><b>${s.g}</b><span>Negatif</span></div><div><b>${s.y}</b><span>3M Ya</span></div></div></div>`}
 function infoV(){return sub("Data Kegiatan")+`<div class="tg-card"><small>Diisi sekali saja dan tersimpan otomatis.</small>${err()}${fld("i:rtrw","RT/RW","07/012","Contoh: 07/012")}${fld("i:kel","Kelurahan",I.kel)}${fld("i:kec","Kecamatan",I.kec)}${fld("i:jum","Nama jumantik",I.jum)}${fld("i:koor","Nama koordinator",I.koor)}<label class="tg-fld"><span>Hari/tanggal</span><input type="date" data-f="i:tgl" value="${I.tgl}" disabled></label><div class="tg-fld"><span>Minggu ke</span><div class="tj-chips">${[1,2,3,4,5].map(n=>`<button class="tj-chip ${I.mg==n?"on g":""}" data-a="mg:${n}" aria-pressed="${I.mg==n}">${n}</button>`).join("")}</div></div><button class="tg-btn" data-a="hsave">${ico("check")}Simpan Data Kegiatan</button></div>`}
@@ -1508,13 +1541,13 @@ const all=()=>{list();bar()};
 /* ruang obrolan */
 let R=null;const room=()=>{if(!R){R=document.createElement("div");R.id="obRoom";R.hidden=true;document.body.appendChild(R)}return R};
 const who=(c,m)=>m.me?"":c.type==="grup"?m.who:"";
-function msgs(c,un){let h="",pm=null;const ui=un>0?c.msgs.length-un:-1;
+function msgs(c,un){if(!c.msgs.length)return`<div class="or-sys">Belum ada pesan. Mulai percakapan dengan ${esc(c.name)}.</div>`;let h="",pm=null;const ui=un>0?c.msgs.length-un:-1;
 c.msgs.forEach((m,i)=>{if(!pm||!sameDay(pm.t,m.t))h+=`<div class="or-d">${dl(m.t)}</div>`;if(i===ui)h+=`<div class="or-un">${un} pesan belum dibaca</div>`;const f=!pm||pm.me!==m.me||pm.who!==m.who||!sameDay(pm.t,m.t);
 h+=`<div class="or-b ${m.me?"me":""} ${f?"f":""}">${f&&c.type==="grup"&&!m.me?`<span class="who" style="color:${hc(m.who)}">${esc(m.who)}</span>`:""}${m.img?`<div class="or-img">${ico("img")}</div>`:""}${esc(m.text)}<span class="mt">${hm(m.t)}${m.me?tick(m.st):""}</span></div>`;pm=m});return h}
 const sub=c=>c.typing?"sedang mengetik...":c.type==="grup"?esc(c.members):c.online?"online":"terakhir dilihat "+(c.seen||"beberapa waktu lalu");
 function sendBtn(has){return has?`<button class="or-s" data-or="send" aria-label="Kirim">${ico("send")}</button>`:FEAT.pesanSuara?`<button class="or-s" data-or="mic" aria-label="Pesan suara">${ico("mic")}</button>`:`<button class="or-s" data-or="send" aria-label="Kirim" disabled style="opacity:.5">${ico("send")}</button>`}
 function open(id,mid){const c=C.find(x=>x.id===id);if(!c)return;const un=c.unread||0;c.msgs.forEach(m=>{if(!m.me)m.st="read"});c.unread=0;c.dot=0;S.room=id;S.sel.clear();
-const r=room();r.hidden=false;r.innerHTML=`<div class="or-h"><button data-or="back" aria-label="Kembali ke daftar obrolan">${ico("back")}</button><div class="or-peer">${av(c)}<div class="or-n"><b>${esc(c.name)}</b><small id="orSub">${sub(c)}</small></div></div><span class="or-h-status" aria-hidden="true"></span></div><div class="or-m" id="orM" aria-live="polite" aria-label="Riwayat pesan">${msgs(c,un)}</div><div class="or-compose-wrap"><div class="or-compose-hint">Jaga komunikasi tetap santun dan jelas</div><div class="or-c"><div class="or-in"><textarea id="orT" rows="1" placeholder="Tulis pesan..." aria-label="Tulis pesan"></textarea>${FEAT.lampiran?`<button data-or="att" aria-label="Lampirkan file">${ico("attach")}</button>`:""}</div><span id="orS">${sendBtn(!!c.draft)}</span></div></div>`;
+const r=room();r.hidden=false;r.innerHTML=`<div class="or-h"><button data-or="back" aria-label="Kembali ke daftar obrolan">${ico("back")}</button><div class="or-peer">${av(c)}<div class="or-n"><b>${esc(c.name)}</b><small id="orSub">${sub(c)}</small></div></div><span class="or-h-status${c.type!=="grup"&&c.online?" on":""}" aria-hidden="true"></span></div><div class="or-m" id="orM" aria-live="polite" aria-label="Riwayat pesan">${msgs(c,un)}</div><div class="or-compose-wrap"><div class="or-compose-hint">Jaga komunikasi tetap santun dan jelas</div><div class="or-c"><div class="or-in"><textarea id="orT" rows="1" placeholder="Tulis pesan..." aria-label="Tulis pesan"></textarea>${FEAT.lampiran?`<button data-or="att" aria-label="Lampirkan file">${ico("attach")}</button>`:""}</div><span id="orS">${sendBtn(!!c.draft)}</span></div></div>`;
 const t=$("#orT");t.value=c.draft||"";grow(t);const m=$("#orM"),d=m.querySelector(".or-un");mid?(()=>{m.scrollTop=m.scrollHeight})():d?m.scrollTop=d.offsetTop-60:m.scrollTop=m.scrollHeight;
 if(!/^#\/obrolan\/./.test(location.hash)){S.pushed=1;location.hash="#/obrolan/"+id}fit();all()}
 const grow=t=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,112)+"px"};
@@ -1555,7 +1588,10 @@ room().addEventListener("input",e=>{if(e.target.id!=="orT")return;grow(e.target)
 room().addEventListener("keydown",e=>{if(e.target.id==="orT"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 addEventListener("hashchange",()=>{if(S.room!==null&&!/^#\/obrolan\/./.test(location.hash))close()});
 if(window.visualViewport){visualViewport.addEventListener("resize",fit)}}
-return{init,close,unread:()=>vis().filter(isUn).length}})();
+function openWith(uid,u){let c=C.find(x=>x.type==="pribadi"&&(x.uid===uid||x.name===u.nama));if(!c){c={id:"u_"+uid,uid:uid,name:u.nama,type:"pribadi",online:/^(online|aktif|tersedia)$/i.test(u.status||"")?1:0,msgs:[]};C.unshift(c)}
+if(!/^#\/obrolan/.test(location.hash))location.hash="#/obrolan";
+setTimeout(()=>{open(c.id);if(window.__badge)window.__badge()},0)}
+return{init,close,openWith,unread:()=>vis().filter(isUn).length}})();
 Obrolan.init();
 (()=>{const g=$("#pgh"),s=()=>document.documentElement.style.setProperty("--pgh-h",g.getBoundingClientRect().height+"px");if(window.ResizeObserver)new ResizeObserver(s).observe(g);addEventListener("resize",s);s()})();
 const TITLES={beranda:"Beranda",tugas:"Tugas",obrolan:"Obrolan",laporan:"Laporan",profil:"Profil"};
@@ -1580,7 +1616,7 @@ function open(id){if(id===ME.id){closeSheet();location.hash="#/profil";return}cl
 function close(){el().hidden=true;document.body.style.overflow=""}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-uid]");if(b&&!(e.target.closest("button")&&!b.matches("button"))){e.preventDefault();open(b.dataset.uid);return}
 const a=e.target.closest("[data-up]"),t=e.target.closest("[data-uptab]");if(t){tab=t.dataset.uptab;render();return}if(!a)return;
-if(a.dataset.up==="back")close();else if(a.dataset.up==="msg"){const n=user(uid).nama;close();location.hash="#/obrolan";toast("Cari "+n+" di daftar obrolan")}});
+if(a.dataset.up==="back")close();else if(a.dataset.up==="msg"){const id=uid;close();Obrolan.openWith(id,user(id))}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el().hidden)close()});
 return{open,close}})();
 const Menu=(()=>{const I=[["user","Profil Saya","prof"],["task","Formulir Pemantauan Jentik","tugas"],["bars","Laporan","laporan"],["chat","Obrolan","obrolan"],["grp","Daftar Kader","dir"],["book","Panduan PSN 3M Plus","guide"],["info","Tentang Aplikasi","about"]];
