@@ -31,14 +31,14 @@ Pembaruan ini menambahkan lapisan UX progresif pada aplikasi yang sudah ada. Str
 
 ### 4. Splash screen
 - Splash HTML dipastikan mengisi viewport dengan `position: fixed`, `inset: 0`, dan tinggi viewport dinamis.
-- Latar splash dipastikan putih.
+- Latar splash mengikuti tema aplikasi: indigo `#6665d3` (diperbarui v1.6.0; sebelumnya putih).
 - Area safe-area atas dan bawah diperhitungkan.
-- Logo dan elemen teks splash disesuaikan agar tetap terbaca di latar putih.
+- Teks, bar loading, dan logo splash disesuaikan agar terbaca di latar indigo.
 
 ### 5. Android system navigation bar
 - Konfigurasi TWA diubah agar `navigationColor` dan `navigationColorDark` hitam.
 - `navigationDividerColor` hitam.
-- `backgroundColor` TWA dan `background_color` PWA menjadi putih untuk latar peluncuran.
+- `backgroundColor` TWA dan `background_color` PWA menjadi indigo `#6665d3` agar splash bawaan Android (sebelum halaman termuat) sama dengan splash HTML.
 - Warna tema/status bar aplikasi tetap indigo `#6665d3`.
 
 ### 6. Aksesibilitas dan sentuhan
