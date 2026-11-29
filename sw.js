@@ -1,9 +1,9 @@
 /* Service worker Jumantik Warakas.
    Semua berkas milik sendiri diambil dari jaringan lebih dulu; cache menjadi cadangan saat offline/sinyal lemah.
    Naikkan nama CACHE saat perubahan shell perlu mengganti cache lama secara bersih. */
-const CACHE="jw-cache-native-ux-v2";
+const CACHE="jw-cache-brand-v4";
 const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js",
- "/icons/icon-192.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png"];
+ "/icons/icon-192.png","/icons/maskable-192.png","/icons/favicon-32.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png","/icons/favicon-48.png","/icons/monochrome-512.png"];
 const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
 
 self.addEventListener("install",e=>{

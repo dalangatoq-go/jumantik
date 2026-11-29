@@ -3,7 +3,7 @@
 ## Isi
 - `index.html` — aplikasi (file asli Anda, tidak diubah)
 - `manifest.webmanifest`, `sw.js`, `offline.html`, `pwa.js`, `pwa.css`, `config.js`, `icons/` — lapisan PWA
-- `.well-known/assetlinks.json` — verifikasi Digital Asset Links (WAJIB diisi)
+- `.well-known/assetlinks.json` — verifikasi Digital Asset Links (WAJIB; BERKAS INI TIDAK ADA di paket ini, buat dan deploy sendiri, lihat langkah 5)
 - `vercel.json` — header yang benar untuk sw.js, manifest, assetlinks
 - `twa/twa-manifest.json` — konfigurasi Bubblewrap
 
@@ -31,13 +31,13 @@
 
 ## Status build (PWABuilder)
 - Package: `app.vercel.jumantikwarakas.twa`, host `jumantikwarakas.vercel.app`
-- SHA-256 keystore sudah diisi di `.well-known/assetlinks.json` (cocok dengan APK & keystore).
+- SHA-256 keystore harus ada di `.well-known/assetlinks.json` (berkas ini tidak ikut di zip; pastikan sudah ter-deploy di Vercel).
 - Jika upload ke Play Console memakai Play App Signing, TAMBAHKAN fingerprint dari Play Console → App integrity → App signing ke array `sha256_cert_fingerprints` (biarkan yang lama).
 - Simpan `signing.keystore` + `signing-key-info.txt` dengan aman; tanpa itu update app tidak bisa diunggah.
 
 ## UX dan warna system navigation bar
 - `twa/twa-manifest.json` sudah diarahkan ke `navigationColor: #000000` dan `navigationColorDark: #000000`.
-- Latar peluncuran TWA dan `manifest.webmanifest` sudah putih.
+- Latar peluncuran TWA, `manifest.webmanifest`, dan splash HTML sama-sama indigo `#6665d3` (v1.6.0).
 - `themeColor` tetap indigo untuk identitas/status bar aplikasi.
 - Setelah perubahan konfigurasi TWA, APK/AAB perlu dibuild ulang; file manifest tidak mengubah APK yang sudah terpasang.
 - Splash HTML memenuhi viewport web. Menyembunyikan system navigation bar Android hanya selama splash memerlukan implementasi native Android dan tidak dapat dijamin oleh HTML/CSS/manifest saja. Lihat `TWA-NAVIGATION-BAR.md`.
