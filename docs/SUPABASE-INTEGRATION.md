@@ -58,15 +58,15 @@ Tidak ada penghapusan permanen kader aktif dalam skema saat ini. `Nonaktif` dipa
 - Kinerja masing-masing kader membaca `koor_kinerja('bulan_ini')`.
 - Temuan positif yang belum ditindaklanjuti, laporan demam, dugaan kasus, kendala, dan titik umum membaca `koor_tugas()`.
 - Data laporan kader berasal dari `sync_log()` yang memproses log lokal menjadi `rumah_periksa` dan `tugas_lapor`.
-- Perubahan tampil saat halaman dibuka atau dimuat ulang. Realtime publication belum diaktifkan pada tabel publik; integrasi ini tidak mengaktifkan publikasi data sensitif secara otomatis.
+- Perubahan dashboard koordinator tampil saat halaman dibuka atau dimuat ulang. Realtime diaktifkan hanya untuk tabel feed sosial (postingan, komentar, like, share, notifikasi); tabel tugas dan data sensitif lain tidak ditambahkan ke publication.
 
 ## 3. Batasan yang sengaja dipertahankan
 
 - PWA Admin tetap berada di repository terpisah dan tidak diubah.
-- UI dan alur Kader tidak didesain ulang.
-- Feed sosial PWA Kader masih memakai adapter mock yang sudah ada; integrasi ini fokus pada Auth, aktivasi, sinkronisasi laporan/tugas lapangan, dan upload foto bukti.
+- UI dan alur Kader di luar Beranda/feed sosial, identitas profil, dan komponen notifikasi tetap dipertahankan.
+- Feed sosial PWA Kader menggunakan adapter Supabase terpisah (`jw-social-feed.js`) dan skema/RLS pada migrasi `202612020002`–`202612020005`; lihat `FEED-SOSIAL-KADER.md`.
 - Data yang tidak tersedia dari RPC tidak diganti dengan angka demo pada tampilan monitoring.
-- Tidak ada perubahan skema, migration, atau penghapusan data Supabase pada pekerjaan ini.
+- Skema feed sosial baru ditambahkan melalui migrasi `202612020002`–`202612020005`. Migrasi tidak menghapus atau mengubah tabel tugas, laporan, dan penugasan kader.
 - Supabase Auth email template dan daftar Redirect URLs belum diubah; pastikan redirect root dan `/coordinator/` masuk daftar allowlist sebelum uji aktivasi.
 - RPC yang tersedia menghubungkan laporan kader dengan pemantauan koordinator, tetapi belum ditemukan fungsi/tabel khusus untuk koordinator membagikan tugas terjadwal kepada kader. Tugas yang terlihat sekarang adalah laporan lapangan dan tindak lanjut yang dihasilkan dari data tersebut.
 
@@ -82,10 +82,9 @@ Tidak ada penghapusan permanen kader aktif dalam skema saat ini. `Nonaktif` dipa
 
 ## 5. Verifikasi yang sudah dilakukan
 
-- Struktur tabel, kolom, foreign key, dan status RLS dibaca dari project aktif.
+- Struktur tabel, kolom, foreign key, dan status RLS dibaca dari project aktif. Enam tabel feed (`feed_posts`, `feed_comments`, `feed_reactions`, `feed_shares`, `feed_reports`, `feed_notifications`) terpasang dengan RLS aktif.
 - Keberadaan signature dan hak eksekusi RPC yang dipakai diperiksa; seluruh fungsi autentikasi, aktivasi, pendaftaran kader, profil koordinator, dan sinkronisasi yang digunakan memberi `EXECUTE` kepada role `authenticated` sesuai kebutuhan.
 - Definisi `koor_ctx`, `kuasa_kader`, `koordinator_aktivasi`, `kader_aktivasi`, `kegiatan_saya`, `koor_dashboard`, `koor_kader_*`, `koor_kinerja`, `koor_tugas`, dan `sync_log` ditinjau.
-- Satu migration kecil telah diterapkan pada 1 Desember 2026: `kegiatan_saya()` dan `sync_log()` kini menolak kader dengan status `Nonaktif`. Pemeriksaan ulang pada database mengonfirmasi kedua guard tersebut aktif.
-- Tidak ada perubahan skema tabel, data, atau penghapusan data Supabase pada pekerjaan ini.
-- Tidak dibuat akun dummy dan tidak dilakukan penulisan data uji ke tabel produksi.
+- Migration status kader nonaktif dan empat migration feed sosial telah diterapkan. Verifikasi memastikan mapping kader dan koordinator ke team_id yang sama, RLS aktif, tabel feed yang diperlukan terdaftar pada publication Realtime, bucket media bersifat privat, dan Security Advisor tidak melaporkan isu kritis.
+- Uji transaksi feed dijalankan dalam transaksi yang di-rollback: pembuatan postingan, komentar, balasan, like, share, dan notifikasi; tidak ada data uji yang tertinggal di tabel produksi.
 - Uji login/aktivasi end-to-end membutuhkan akun koordinator yang telah didaftarkan Admin dan email yang dapat menerima verifikasi.
