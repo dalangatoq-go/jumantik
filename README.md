@@ -23,3 +23,16 @@ Paket ini merupakan pembaruan dari `jumantik-supabase-integrated.zip` dengan int
 4. Uji ubah foto, ubah kontak/bio, buka direktori anggota, lalu buka profil anggota dalam tim yang sama.
 
 Lihat [docs/INTEGRASI-IDENTITAS-PROFIL.md](docs/INTEGRASI-IDENTITAS-PROFIL.md) untuk rincian aturan data, Storage, RPC, dan batasan fitur sosial saat ini.
+
+
+## Versi 1.7.0 — Feed Sosial Kader
+
+Beranda kini menggunakan adapter sosial Supabase (`jw-social-feed.js`) dengan postingan, foto, edit/hapus, komentar dan balasan, like, bagikan, laporan konten, serta pembaruan realtime. Tabel dan kebijakan database disiapkan melalui `supabase/migrations/202612020002_kader_social_feed.sql`. Konten feed dibatasi pada tim koordinator/wilayah yang sama; akun tidak dapat mengubah identitas penulis atau team_id dari browser.
+
+
+## Versi 1.7.1
+
+- Perbaikan `profil_saya()` (alias `kw` bentrok dengan variabel PL/pgSQL) yang menyebabkan login PWA Kader ditolak: `supabase/migrations/202612020006_fix_profil_saya_ambiguous_kw.sql`.
+- Foto pada kartu penulis Beranda kini mengikuti foto profil akun (inisial bila belum ada foto).
+- Avatar daftar dan layar Obrolan memakai foto profil lawan bicara bila tersedia.
+- Cache service worker dinaikkan ke `jw-cache-social-v8`.

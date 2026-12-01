@@ -346,7 +346,7 @@ body.tg-sub #v-tugas{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
 .ob-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;min-height:72px;background:#fff;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .ob-row:active{background:#f1f1f5}.ob-row.sel{background:#e9e8fb}
 .ob-av{position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px}
-.ob-av .i{font-size:29px}.ob-av .ck{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#6665d3;border:2px solid #fff;display:grid;place-items:center;font-size:15px}
+.ob-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.ob-av .i{font-size:29px}.ob-av .ck{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#6665d3;border:2px solid #fff;display:grid;place-items:center;font-size:15px}
 .ob-mid{flex:1;min-width:0;padding-bottom:0;border-bottom:0}
 .ob-l1,.ob-l2{display:flex;align-items:center;gap:8px;min-width:0}
 .ob-l1 b{flex:1;min-width:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1356,12 +1356,19 @@ const Perm={roles:{kader:"Kader Jumantik",koordinator:"Koordinator Jumantik",sup
 /* ===== Data layer: model + adapter mock ===== */
 const ME={id:null,nama:"",avatar:null,role:"kader",wilayah:"",status:"",bio:"",verified:true,hp:"",alamat:""};
 const U=Object.create(null);
+window.JWPaintMyAvatar=function(){var i=document.querySelector("#cmp .cr>img");if(!i)return;
+ var ini=function(){var t=(ME.nama||"?").trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||""}).join("").toUpperCase().replace(/[<>&"']/g,"")||"?";
+  return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#6665d3"/><text x="60" y="60" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#fff">'+t+'</text></svg>')};
+ var src=ME.avatar||ini();
+ i.onerror=function(){i.onerror=null;i.src=ini();i.alt=""};
+ if(i.getAttribute("src")!==src)i.setAttribute("src",src);
+ i.alt=ME.avatar?"Foto profil "+(ME.nama||""):""};
 window.JWApplyKaderProfile=function(p,email){if(!p||p.role!=="kader"||!p.id)throw new Error("Profil akun Kader tidak valid atau belum aktif.");
  if(ME.id&&ME.id!==p.id){Object.keys(U).forEach(k=>delete U[k]);}window.JW_AUTH_UID=p.id;ME.id=p.id;ME.nama=p.nama||"";ME.role="kader";
  ME.status=p.status||"";ME.email=p.email||email||"";ME.hp=p.hp||"";ME.alamat=p.alamat||"";
  ME.avatar=p.foto_url||null;ME.bio=p.bio||"";
  var w=p.wilayah||{};ME.wilayah=[w.rtrw,w.kelurahan?"Kel. "+w.kelurahan:"",w.kecamatan?"Kec. "+w.kecamatan:"",w.kota||""].filter(Boolean).join(", ");
- ME.koordinator=p.koordinator&&p.koordinator.nama||"";ME.verified=true;U[ME.id]=ME;try{if(window.JWFeedRefreshUI)window.JWFeedRefreshUI()}catch(_){}
+ ME.koordinator=p.koordinator&&p.koordinator.nama||"";ME.verified=true;U[ME.id]=ME;try{window.JWPaintMyAvatar()}catch(_){}try{if(window.JWFeedRefreshUI)window.JWFeedRefreshUI()}catch(_){}
  try{if(window.JWSetTaskIdentity)window.JWSetTaskIdentity({nama:ME.nama,koordinator:ME.koordinator,rtrw:w.rtrw||"",kelurahan:w.kelurahan||"",kecamatan:w.kecamatan||""});}catch(_){}
  return ME};
 window.JWIdentity={
@@ -1369,7 +1376,7 @@ window.JWIdentity={
  async publicProfile(id){if(!id)throw new Error("ID pengguna tidak tersedia.");const sb=await window.JW_SUPABASE_READY;const r=await sb.rpc("profil_pengguna",{p_uid:id});if(r.error)throw r.error;if(!r.data)throw new Error("Profil pengguna tidak ditemukan.");const p=r.data,w=p.wilayah||{};const u={id:p.id,nama:p.nama||"Pengguna",role:p.role,avatar:p.foto_url||null,bio:p.bio||"",status:p.status||"",wilayah:[w.rtrw,w.kelurahan?"Kel. "+w.kelurahan:"",w.kecamatan?"Kec. "+w.kecamatan:"",w.kota||""].filter(Boolean).join(", "),verified:true,_verifiedProfile:true};U[id]=u;return u;},
  async members(){const sb=await window.JW_SUPABASE_READY;const r=await sb.rpc("profil_daftar_anggota");if(r.error)throw r.error;const rows=Array.isArray(r.data)?r.data:[];rows.forEach(p=>{const w=p.wilayah||{};U[p.id]={id:p.id,nama:p.nama||"Pengguna",role:p.role,avatar:p.foto_url||null,bio:p.bio||"",status:p.status||"",wilayah:[w.rtrw,w.kelurahan?"Kel. "+w.kelurahan:"",w.kecamatan?"Kec. "+w.kecamatan:"",w.kota||""].filter(Boolean).join(", "),verified:true,_verifiedProfile:true}});return rows.map(p=>U[p.id]);},
  async savePersonal(data){const sb=await window.JW_SUPABASE_READY;const r=await sb.rpc("profil_perbarui_pribadi",{p_hp:data.hp,p_alamat:data.alamat,p_bio:data.bio});if(r.error)throw r.error;window.JWApplyKaderProfile(r.data);return ME;},
- async savePhoto(file){if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error("Gunakan foto JPG, PNG, atau WEBP.");if(file.size>5*1024*1024)throw new Error("Ukuran foto maksimal 5 MB.");const sb=await window.JW_SUPABASE_READY;const canvas=await Upload.prepareBlob(file);const path=ME.id+"/avatar-"+Date.now()+".jpg";const up=await sb.storage.from("foto-profil").upload(path,canvas,{contentType:"image/jpeg",upsert:false,cacheControl:"3600"});if(up.error)throw up.error;const pub=sb.storage.from("foto-profil").getPublicUrl(path).data.publicUrl;const saved=await sb.rpc("profil_foto_set",{p_foto_url:pub});if(saved.error)throw saved.error;window.JWApplyKaderProfile(saved.data);ME.avatar=pub+"?v="+Date.now();U[ME.id]=ME;return ME.avatar;}
+ async savePhoto(file){if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error("Gunakan foto JPG, PNG, atau WEBP.");if(file.size>5*1024*1024)throw new Error("Ukuran foto maksimal 5 MB.");const sb=await window.JW_SUPABASE_READY;const canvas=await Upload.prepareBlob(file);const path=ME.id+"/avatar-"+Date.now()+".jpg";const up=await sb.storage.from("foto-profil").upload(path,canvas,{contentType:"image/jpeg",upsert:false,cacheControl:"3600"});if(up.error)throw up.error;const pub=sb.storage.from("foto-profil").getPublicUrl(path).data.publicUrl;const saved=await sb.rpc("profil_foto_set",{p_foto_url:pub});if(saved.error)throw saved.error;window.JWApplyKaderProfile(saved.data);ME.avatar=pub+"?v="+Date.now();U[ME.id]=ME;try{window.JWPaintMyAvatar()}catch(_){}return ME.avatar;}
 };
 const mk=(i,u,m,t,ph,r,c,s)=>({id:"p"+i,user_id:u,created_at:Date.now()-m*6e4,content:t,media:ph,visibility:"public",status:"ok",reacts:r,reacted:0,cc:c,shares:s,comments:[]});
 const SEED=[];
@@ -1691,7 +1698,7 @@ const EXTRA=[];
 let C=mkData();const S={q:"",f:"all",sel:new Set(),room:null,pushed:0};
 const COL=["#e0752b","#3b82c4","#8e5fc7","#c2477b","#6d6bc8","#b8892a","#5c7ac9"],hc=s=>COL[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
 const ini=n=>n.split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("");
-const av=(c,ck)=>`<div class="ob-av" style="background:${c.type==="grup"?"#6c6c92":hc(c.name)}">${c.type==="grup"?ico("grp"):ini(c.name)}${ck?`<span class="ck">${ico("check")}</span>`:""}</div>`;
+const av=(c,ck)=>{const ph=c.type!=="grup"&&c.uid?(user(c.uid)||{}).avatar:null;return `<div class="ob-av" style="background:${c.type==="grup"?"#6c6c92":hc(c.name)}">${c.type==="grup"?ico("grp"):ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:ini(c.name)}${ck?`<span class="ck">${ico("check")}</span>`:""}</div>`};
 const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
 const hm=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(":",".");
 const dl=t=>{const d=(new Date(new Date().toDateString())-new Date(new Date(t).toDateString()))/864e5;return d<=0?"Hari ini":d===1?"Kemarin":new Date(t).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})};
