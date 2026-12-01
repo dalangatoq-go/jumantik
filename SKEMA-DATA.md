@@ -1,6 +1,6 @@
 # Skema data PWA Jumantik (v1.1.0) untuk backend dan panel admin
 
-Semua perubahan dicatat di log append-only `jw_log_v1` (berantai hash `h`, nomor urut `s`), dikirim ke `POST {API_BASE_URL}/sync` dengan isi `{dev, sent, items[]}`. Server membalas `{now}` (jam server, dipakai untuk koreksi jam perangkat).
+Semua perubahan dicatat di log append-only `jw_log` (berantai hash `h`, nomor urut `s`), dikirim oleh PWA Kader melalui Supabase RPC `sync_log(p_dev,p_items)` dengan JWT akun kader. RPC memvalidasi `auth.uid()`, mengikat setiap event ke akun tersebut, lalu memproses rumah dan tugas lapangan. Balasan memuat `now`, `diterima`, `duplikat`, `galat`, dan `dilewati`.
 
 ## Event (`ev`)
 app_open, login, logout, house_add (isi = satu rumah), house_edit (old/neu), house_del (old), week_reset, info_mg, paste (hanya panjang teks, bukan isi), clock_back (jam HP mundur).
@@ -24,7 +24,7 @@ Tiap record: {id, k, d:{...jawaban}, meta:{t0,t1,dur,paste,hid,gps,dev,clk}}. `t
 
 ## Foto bukti (v1.3.0)
 Kamera langsung (getUserMedia); cadangan input kamera dengan syarat file dibuat <3 menit lalu. Galeri tidak diterima. Cap waktu dan GPS tercetak di gambar, foto terlalu gelap ditolak.
-Metadata di `rumah.foto[]` dan `task_*.d.foto[]`: {id, h (SHA-256), t, gps, via: cam|file, w, hh}. Event `photo` dicatat di log. Berkas diunggah ke `POST {API_BASE_URL}/photos` (multipart: id, hash, t, dev, file).
+Metadata di `rumah.foto[]` dan `task_*.d.foto[]`: {id, h (SHA-256), t, gps, via: cam|file, w, hh}. Event `photo` dicatat di log. Berkas JPEG diunggah ke Storage bucket privat `bukti-foto` pada path `{auth.uid()}/{id}.jpg`; metadata tetap disimpan melalui event `photo` ke `foto_bukti`. Policy Storage mengizinkan kader mengunggah hanya ke folder UID sendiri dan koordinator terkait membaca bukti.
 - Wajib untuk rumah positif, Kunjungan Ulang, dan Titik Umum. Rumah negatif: ~20% diminta foto secara acak (`fq`=true).
 - Aturan admin: hash sama di rumah berbeda = foto dipakai ulang. `t` foto jauh dari `meta.t1` = diambil di luar kunjungan. GPS foto jauh dari GPS rumah = bukan di lokasi. `via`=file perlu ditinjau lebih ketat.
 - Jangan foto wajah/orang. Foto hanya tempat penampungan air.

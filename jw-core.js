@@ -8,18 +8,23 @@ if(!dev){dev="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 var off=+rd(K.off,0),lw=Date.now(),lp=performance.now(),cur=null,clk=0,busy=0;
 function now(){return Date.now()+off}
 function hs(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)}
-function uid(){try{return ME.id}catch(e){return null}}
+function uid(){try{return window.JW_AUTH_UID||ME.id}catch(e){return null}}
 function mk(L,ev,d,w,p){var l=L[L.length-1]||{};return{s:(l.s||0)+1,t:w,m:Math.round(p),ev:ev,d:d,dev:dev,u:uid(),h:hs((l.h||"")+ev+JSON.stringify(d||0)+w)}}
 function log(ev,d){var L=rd(K.log,[]),w=Date.now(),p=performance.now(),gap=(p-lp)-(w-lw);
  if(gap>120000){clk++;L.push(mk(L,"clock_back",{sec:Math.round(gap/1000)},w,p))}
  lw=w;lp=p;L.push(mk(L,ev,d,w,p));if(L.length>1500)L=L.slice(-1500);wr(K.log,L);return L[L.length-1]}
 function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;
- if(!C||C.BACKEND_MODE!=="rest"||!C.API_BASE_URL)return;
- var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy});if(!it.length)return;busy=1;
- fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})})
- .then(function(r){if(!r.ok)throw 0;return r.json().catch(function(){return{}})})
- .then(function(j){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}})
- .catch(function(){}).then(function(){busy=0})}
+ if(!C)return;
+ var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy}).slice(0,500);if(!it.length)return;busy=1;
+ var send;
+ if(C.BACKEND_MODE==="supabase"&&window.JW_SUPABASE_READY){
+  send=window.JW_SUPABASE_READY.then(function(sb){return sb.rpc("sync_log",{p_dev:dev,p_items:it})}).then(function(r){if(r.error)throw r.error;return r.data});
+ }else if(C.BACKEND_MODE==="rest"&&C.API_BASE_URL){
+  send=fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})}).then(function(r){if(!r.ok)throw 0;return r.json().catch(function(){return{}})});
+ }else{busy=0;return}
+ send.then(function(j){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}})
+ .catch(function(){}).then(function(){busy=0;var more=rd(K.log,[]).some(function(e){return e.s>+rd(K.syn,0)});if(more&&navigator.onLine)setTimeout(sync,900)})}
+
 function rec(ev,d){var e=log(ev,d);sync();return e}
 function gps(){return new Promise(function(ok){if(!navigator.geolocation)return ok({err:"na"});var dn=0,t=setTimeout(function(){if(!dn){dn=1;ok({err:"timeout"})}},9000);
  navigator.geolocation.getCurrentPosition(function(p){if(dn)return;dn=1;clearTimeout(t);ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),ts:p.timestamp})},

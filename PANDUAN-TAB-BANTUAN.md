@@ -18,7 +18,7 @@ Data ada pada array `topics` di blok `jumantik-help-center-js` (index.html). For
 - Kalimat yang diawali "Jika / Bila / Jangan / Hindari" otomatis masuk kotak "Perlu diingat".
 
 ## Integrasi AI generatif
-Saat ini konfigurasi proyek masih `BACKEND_MODE: "mock"` dan `API_BASE_URL: ""`. Karena itu, UI memakai bantuan otomatis lokal. Jika backend sudah menyediakan endpoint AI, set `BACKEND_MODE: "rest"`, isi `API_BASE_URL`, dan sediakan endpoint `POST /assistant/chat`.
+Autentikasi, aktivasi, dan sinkronisasi laporan lapangan kini memakai Supabase. Fitur bantuan otomatis tetap berjalan lokal/mock karena project belum menyediakan layanan AI khusus; integrasi chat AI memerlukan endpoint atau provider terpisah.
 
 Request JSON: `{ "message": "...", "context": { "app": "Jumantik Warakas", "activeTab": "bantuan" }, "history": [{ "role": "user|assistant", "content": "..." }] }`
 

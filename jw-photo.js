@@ -32,10 +32,17 @@ function finish(r){return r.b.arrayBuffer().then(sha).then(function(h){var id="p
   var m={id:id,h:h,t:r.t,gps:r.g,via:r.via,w:r.w,hh:r.h};JWCore.rec("photo",m);upload();return m})})}
 function capture(o){o=o||{};if(o.max&&(o.have||0)>=o.max)return Promise.reject(new Error("Maksimal "+o.max+" foto."));
  return cam().catch(function(e){if(e===0)return file();throw e}).then(function(r){return r?finish(r):null})}
-function upload(){var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;if(!C||C.BACKEND_MODE!=="rest"||!C.API_BASE_URL||!navigator.onLine)return;
- idb().then(function(d){var q=d.transaction("p").objectStore("p").getAll();q.onsuccess=function(){q.result.filter(function(r){return!r.u}).forEach(function(r){
-  var fd=new FormData();fd.append("id",r.id);fd.append("hash",r.h);fd.append("t",r.t);fd.append("dev",JWCore.dev);fd.append("file",r.blob,r.id+".jpg");
-  fetch(C.API_BASE_URL+"/photos",{method:"POST",credentials:"include",body:fd}).then(function(x){if(x.ok){r.u=1;r.blob=null;put(r)}}).catch(function(){})})}}).catch(function(){})}
+function upload(){var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;if(!C||!navigator.onLine)return;
+ idb().then(function(d){var q=d.transaction("p").objectStore("p").getAll();q.onsuccess=function(){q.result.filter(function(r){return!r.u&&r.blob}).forEach(function(r){
+  if(C.BACKEND_MODE==="supabase"&&window.JW_SUPABASE_READY){window.JW_SUPABASE_READY.then(async function(sb){
+   var u=await sb.auth.getUser();if(u.error||!u.data.user)return;var path=u.data.user.id+"/"+r.id+".jpg";
+   var putResult=await sb.storage.from("bukti-foto").upload(path,r.blob,{contentType:"image/jpeg",upsert:false});
+   if(putResult.error){var list=await sb.storage.from("bukti-foto").list(u.data.user.id,{search:r.id+".jpg",limit:5});if(list.error||!list.data||!list.data.some(function(x){return x.name===r.id+".jpg"}))return}
+   r.u=1;r.blob=null;await put(r);
+  }).catch(function(){});return}
+  if(C.BACKEND_MODE==="rest"&&C.API_BASE_URL){var fd=new FormData();fd.append("id",r.id);fd.append("hash",r.h);fd.append("t",r.t);fd.append("dev",JWCore.dev);fd.append("file",r.blob,r.id+".jpg");
+   fetch(C.API_BASE_URL+"/photos",{method:"POST",credentials:"include",body:fd}).then(function(x){if(x.ok){r.u=1;r.blob=null;put(r)}}).catch(function(){})}
+ })}}).catch(function(){})}
 addEventListener("online",upload);setTimeout(upload,3000);
 window.JWPhoto={capture:capture,thumb:function(id){return URLS[id]||""},upload:upload};
 })();
