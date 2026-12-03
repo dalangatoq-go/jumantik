@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
+<script>try{var _t=+localStorage.getItem("jw_sp_ts")||0,_d=Date.now()-_t;if(_t&&_d>=0&&_d<1800000)document.documentElement.classList.add("nosp")}catch(e){}</script>
+<style>html.nosp #sp{display:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#6665d3"><meta name="color-scheme" content="light"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jumantik"><meta name="format-detection" content="telephone=no"><title>Jumantik Warakas</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="pwa.css">
@@ -1363,7 +1365,7 @@ window.JWPaintMyAvatar=function(){var i=document.querySelector("#cmp .cr>img");i
  i.onerror=function(){i.onerror=null;i.src=ini();i.alt=""};
  if(i.getAttribute("src")!==src)i.setAttribute("src",src);
  i.alt=ME.avatar?"Foto profil "+(ME.nama||""):""};
-window.JWApplyKaderProfile=function(p,email){if(!p||p.role!=="kader"||!p.id)throw new Error("Profil akun Kader tidak valid atau belum aktif.");
+window.JWApplyKaderProfile=function(p,email){if(!p||p.role!=="kader"||!p.id)throw new Error("Profil akun Kader tidak valid atau belum aktif.");try{localStorage.setItem("jw_profile_cache_v1",JSON.stringify({p:p,email:email||p.email||""}))}catch(_){}
  if(ME.id&&ME.id!==p.id){Object.keys(U).forEach(k=>delete U[k]);}window.JW_AUTH_UID=p.id;ME.id=p.id;ME.nama=p.nama||"";ME.role="kader";
  ME.status=p.status||"";ME.email=p.email||email||"";ME.hp=p.hp||"";ME.alamat=p.alamat||"";
  ME.avatar=p.foto_url||null;ME.bio=p.bio||"";
@@ -1892,14 +1894,27 @@ document.body.classList.toggle("bgl",n==="lg"||n==="wl");if(c===m[n])return;
 __sw(c,m[n],function(){try{scrollTo(0,0)}catch(_){}try{if(n==="home")enterHome();else leaveHome()}catch(x){console.error(x)}})}
 var WK="jw_welcome";function seen(){try{return localStorage.getItem(WK)==="1"&&!/[?&]welcome\b/.test(location.search)}catch(e){return false}}
 (function(){var a=document.querySelector("#sp .lw img"),b=document.querySelector("#wl .wlg");if(a&&b)b.src=a.src;var g=$("wlGo");if(g)g.addEventListener("click",function(){if(g.disabled)return;g.disabled=true;try{localStorage.setItem(WK,"1")}catch(e){}show("lg")})})();
+function touch(){try{localStorage.setItem("jw_sp_ts",String(Date.now()))}catch(_){}}
+/* Gangguan jaringan/server sementara BUKAN alasan untuk mengeluarkan kader: sesi tetap dipertahankan */
+function isNet(e){if(!navigator.onLine)return true;if(!e)return false;var m=String(e.message||e),st=+e.status||0;return e.name==="TypeError"||e.name==="AuthRetryableFetchError"||st>=500||/failed to fetch|networkerror|network request|load failed|dynamically imported|timeout|aborted/i.test(m)}
+function netErr(x){return!!x&&((x.status===0&&!!x.error)||x.status>=500||(!!x.error&&isNet(x.error)))}
+function enterOffline(){var c=null;try{c=JSON.parse(localStorage.getItem("jw_profile_cache_v1")||"null")}catch(_){}
+ if(!c||!c.p||c.p.role!=="kader"||!c.p.id){show("lg");return}
+ try{window.JWApplyKaderProfile(c.p,c.email)}catch(_){show("lg");return}
+ show("home");setTimeout(function(){try{if(typeof toast==="function")toast("Sinyal lemah. Data akan diperbarui saat tersambung.")}catch(_){}},600)}
 function finish(){if(done)return;done=1;var s=$("sp"),hideSplash=function(){if(s){s.classList.add("out");setTimeout(function(){s.remove()},500)}};
- if(S.get())window.JW_SUPABASE_READY.then(async function(sb){var q=await sb.auth.getSession();if(!q.data||!q.data.session){S.clear();show("lg");return}
-  var r=await sb.rpc("kegiatan_saya"),p=await sb.rpc("profil_saya");if(r.error||!r.data||r.data.role!=="kader"||p.error||!p.data||p.data.role!=="kader"||p.data.status==="Nonaktif"){await sb.auth.signOut();S.clear();show("lg");return}
+ touch();setInterval(function(){if(!document.hidden)touch()},60000);document.addEventListener("visibilitychange",function(){if(document.hidden)touch()});addEventListener("pagehide",touch);
+ try{if(/^#\/obrolan\/./.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#/obrolan")}catch(_){}
+ if(S.get())window.JW_SUPABASE_READY.then(async function(sb){var q=await sb.auth.getSession();
+  if(!q.data||!q.data.session){if(q.error&&isNet(q.error)){enterOffline();return}S.clear();show("lg");return}
+  var r=await sb.rpc("kegiatan_saya"),p=await sb.rpc("profil_saya");
+  if(netErr(r)||netErr(p)){enterOffline();return}
+  if(r.error||!r.data||r.data.role!=="kader"||p.error||!p.data||p.data.role!=="kader"||p.data.status==="Nonaktif"){await sb.auth.signOut();try{localStorage.removeItem("jw_profile_cache_v1")}catch(_){}S.clear();show("lg");return}
   window.JWApplyKaderProfile(p.data,q.data.session.user&&q.data.session.user.email);show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload()}catch(_){}}
- ).catch(function(){S.clear();show("lg")}).finally(hideSplash);else{var hasPending=false;try{hasPending=!!localStorage.getItem("jw_kader_pending_activation_v1")}catch(_){}if(hasPending)window.JW_SUPABASE_READY.then(async function(sb){var email=await window.JWResumeKaderActivation(sb);if(email){var n=$("lem");if(n)n.value=email;show("lg")}else show(seen()?"lg":"wl")}).catch(function(e){console.warn("Aktivasi Kader belum selesai",e);show("lg")}).finally(hideSplash);else{show(seen()?"lg":"wl");hideSplash()}}}
-window.Flow={login:function(){JWCore.rec("login",{});S.set();try{location.hash="#/beranda"}catch(_){}show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload()}catch(_){}},logout:async function(){S.clear();try{await window.JW_SUPABASE_READY.then(function(sb){return sb.auth.signOut()})}catch(_){}JWCore.rec("logout",{});try{history.replaceState(null,"",location.pathname)}catch(_){}show("lg");try{location.reload()}catch(_){}}};
+ ).catch(function(e){if(isNet(e)){enterOffline()}else{S.clear();show("lg")}}).finally(hideSplash);else{var hasPending=false;try{hasPending=!!localStorage.getItem("jw_kader_pending_activation_v1")}catch(_){}if(hasPending)window.JW_SUPABASE_READY.then(async function(sb){var email=await window.JWResumeKaderActivation(sb);if(email){var n=$("lem");if(n)n.value=email;show("lg")}else show(seen()?"lg":"wl")}).catch(function(e){console.warn("Aktivasi Kader belum selesai",e);show("lg")}).finally(hideSplash);else{show(seen()?"lg":"wl");hideSplash()}}}
+window.Flow={login:function(){JWCore.rec("login",{});S.set();try{location.hash="#/beranda"}catch(_){}show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload()}catch(_){}},logout:async function(){S.clear();try{localStorage.removeItem("jw_profile_cache_v1")}catch(_){}try{await window.JW_SUPABASE_READY.then(function(sb){return sb.auth.signOut()})}catch(_){}JWCore.rec("logout",{});try{history.replaceState(null,"",location.pathname)}catch(_){}show("lg");try{location.reload()}catch(_){}}};
 var rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-setTimeout(finish,rm?300:6500);$("sp").addEventListener("click",finish);
+var skipSp=document.documentElement.classList.contains("nosp");setTimeout(finish,skipSp?0:(rm?300:6500));$("sp").addEventListener("click",finish);
 })();</script>
 <script id="kbx">
 (function(){

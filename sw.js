@@ -1,16 +1,17 @@
 /* Service worker Jumantik Warakas.
    Semua berkas milik sendiri diambil dari jaringan lebih dulu; cache menjadi cadangan saat offline/sinyal lemah.
    Naikkan nama CACHE saat perubahan shell perlu mengganti cache lama secara bersih. */
-const CACHE="jw-cache-social-v8";
+const CACHE="jw-cache-social-v10";
 const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js","/jw-social-feed.js",
  "/icons/icon-192.png","/icons/maskable-192.png","/icons/favicon-32.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png","/icons/favicon-48.png","/icons/monochrome-512.png"];
+const LIB="jw-lib-v1"; /* pustaka pihak ketiga yang versinya dikunci (esm.sh), cache-first */
 const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
 
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>fetch(u,{cache:"reload"}).then(r=>{if(r&&r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==LIB).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener("message",e=>{if(e.data&&e.data.type==="SKIP_WAITING")self.skipWaiting()});
 
@@ -32,6 +33,10 @@ function netFirst(req,key,nav){
 
 self.addEventListener("fetch",e=>{
   const req=e.request,url=new URL(req.url);
+  if(req.method==="GET"&&url.origin==="https://esm.sh"){
+    e.respondWith(caches.open(LIB).then(c=>c.match(req).then(h=>h||fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r}))));
+    return;
+  }
   if(req.method!=="GET"||url.origin!==location.origin)return;      /* API & pihak ketiga: langsung ke jaringan */
   if(url.pathname.startsWith("/.well-known/")||url.pathname==="/sw.js")return;
   if(req.mode==="navigate"){e.respondWith(netFirst(req,"/index.html",true));return}
