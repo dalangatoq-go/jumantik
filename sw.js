@@ -1,8 +1,9 @@
 /* Service worker Jumantik Warakas.
    Semua berkas milik sendiri diambil dari jaringan lebih dulu; cache menjadi cadangan saat offline/sinyal lemah.
    Naikkan nama CACHE saat perubahan shell perlu mengganti cache lama secara bersih. */
-const CACHE="jw-cache-social-v10";
-const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js","/jw-social-feed.js",
+try{importScripts("/jw-alarm-sw.js")}catch(_){} /* alarm kegiatan: harus sebelum handler push di bawah */
+const CACHE="jw-cache-social-v11";
+const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js","/jw-social-feed.js","/jw-alarm.js","/jw-alarm-sw.js","/jw-push.js",
  "/icons/icon-192.png","/icons/maskable-192.png","/icons/favicon-32.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png","/icons/favicon-48.png","/icons/monochrome-512.png"];
 const LIB="jw-lib-v1"; /* pustaka pihak ketiga yang versinya dikunci (esm.sh), cache-first */
 const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
@@ -44,6 +45,8 @@ self.addEventListener("fetch",e=>{
 });
 
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(_){d={body:e.data?e.data.text():""}}
-  e.waitUntil(self.registration.showNotification(d.title||"Jumantik Warakas",{body:d.body||"",icon:"/icons/icon-192.png",badge:"/icons/badge-96.png",tag:d.tag,data:{url:d.url||"/"}}))});
+  /* server mengirim judul/isi (push-kirim); format lama title/body tetap didukung. Push tipe "kegiatan" ditangani jw-alarm-sw.js */
+  const judul=d.title||d.judul||"Jumantik Warakas",isi=d.body||d.isi||"";
+  e.waitUntil(self.registration.showNotification(judul,{body:isi,icon:"/icons/icon-192.png",badge:"/icons/badge-96.png",tag:d.tag||(d.tipe?d.tipe+(d.id?"-"+d.id:""):undefined),data:{url:d.url||"/"}}))});
 self.addEventListener("notificationclick",e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||"/";
   e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>{for(const c of l){if("focus" in c){if(c.navigate)c.navigate(u);return c.focus()}}return clients.openWindow(u)}))});
