@@ -22,7 +22,13 @@ function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="und
  }else if(C.BACKEND_MODE==="rest"&&C.API_BASE_URL){
   send=fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})}).then(function(r){if(!r.ok)throw 0;return r.json().catch(function(){return{}})});
  }else{busy=0;return}
- send.then(function(j){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}})
+ send.then(function(j){
+  var accepted=Number(j&&j.diterima||0),duplicates=Number(j&&j.duplikat||0),failed=Number(j&&j.galat||0),skipped=Number(j&&j.dilewati||0);
+  // Advance only when every submitted event is confirmed accepted or already processed.
+  // Any failed/skipped event remains queued and will be retried in the next batch.
+  if(failed===0&&skipped===0&&accepted+duplicates===it.length){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}}
+  if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}
+})
  .catch(function(){}).then(function(){busy=0;var more=rd(K.log,[]).some(function(e){return e.s>+rd(K.syn,0)});if(more&&navigator.onLine)setTimeout(sync,900)})}
 
 function rec(ev,d){var e=log(ev,d);sync();return e}

@@ -9,3 +9,7 @@ button,a,[role=button]{touch-action:manipulation}
 input,textarea,select{font-size:16px}
 :focus-visible{outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Cross-PWA assignment card: additive, intentionally follows existing task palette. */
+.jw-assigned-tasks{margin:0 0 16px;padding:14px;background:#fff;border:1px solid #e8e7ef;border-radius:16px;box-shadow:0 4px 16px rgba(35,35,70,.045)}
+.jat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.jat-head>div{display:grid;gap:2px}.jat-head b{font-size:15px;color:#25243d}.jat-head small,.jat-item small{font-size:12px;color:#818094}.jat-head button{width:36px;height:36px;border:0;border-radius:11px;background:#f0effb;color:#5652b8;font-size:21px}
+.jat-item{padding:11px 0;border-top:1px solid #eeedf3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.jat-main{min-width:0;display:grid;gap:4px}.jat-main>b{font-size:14px;color:#282740}.jat-main p{font-size:13px;color:#66657a;white-space:pre-wrap}.jat-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.jat-actions button{border:0;border-radius:9px;padding:8px 10px;background:#6665d3;color:#fff;font-size:12px;font-weight:700}.jat-actions button:disabled{opacity:.55}.jat-empty{padding:12px 0;color:#858497;font-size:13px}

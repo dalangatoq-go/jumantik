@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="pwa.css">
 <script src="config.js"></script><script src="jw-social-feed.js"></script><script src="jw-install.js"></script><script src="jw-core.js"></script><script src="jw-photo.js"></script><script src="jw-tasks.js"></script>
 <script src="jw-alarm.js"></script>
-<script src="jw-push.js"></script><script src="pwa.js"></script>
+<script src="jw-push.js"></script><script src="pwa.js"></script><script src="jw-assignments.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <style>
 
@@ -1708,7 +1708,12 @@ const NOW=Date.now(),ago=m=>NOW-m*60000;
 const M=(me,who,m,text,st,x)=>({id:Math.random().toString(36).slice(2),me,who,t:ago(m),text,st:st||"read",...x});
 const mkData=()=>[];
 const EXTRA=[];
-let C=mkData();const S={q:"",f:"all",sel:new Set(),room:null,pushed:0};
+let C=mkData();let loadingChats=false,chatRefreshAt=0;const S={q:"",f:"all",sel:new Set(),room:null,pushed:0};
+async function chatClient(){if(!window.JW_SUPABASE_READY)throw new Error("Layanan pesan belum siap.");const sb=await window.JW_SUPABASE_READY;const {data}=await sb.auth.getSession();if(!data?.session)throw new Error("Sesi login berakhir. Silakan masuk kembali.");return sb}
+async function chatRpc(name,args){const sb=await chatClient();const {data,error}=await sb.rpc(name,args||{});if(error)throw error;return data}
+function mapChatContact(p){const old=C.find(c=>c.id===String(p.id));const preview=p.pesan_terakhir?[{id:"preview",me:!!p.pesan_dari_saya,who:"",t:p.waktu_terakhir?new Date(p.waktu_terakhir).getTime():Date.now(),text:p.pesan_terakhir,st:"read"}]:[];return{id:String(p.id),uid:String(p.id),name:p.nama||"Pengguna",type:"pribadi",online:0,seen:"beberapa waktu lalu",msgs:old?.msgs?.length?old.msgs:preview,unread:Number(p.belum_dibaca||0),draft:old?.draft||"",pin:old?.pin||0,mute:old?.mute||0}}
+async function refreshChats(force){if(loadingChats||(!force&&Date.now()-chatRefreshAt<12000))return;loadingChats=true;try{const contacts=await chatRpc("chat_contacts",{});const prior=C;C=(Array.isArray(contacts)?contacts:[]).map(mapChatContact);for(const c of C){const old=prior.find(x=>x.id===c.id);if(old){c.pin=old.pin;c.mute=old.mute;c.draft=old.draft;}}chatRefreshAt=Date.now();if(S.room){const active=C.find(c=>c.id===S.room);if(active)await loadThread(active,true);else close()}all()}catch(e){console.warn("Pesan bersama belum dapat dimuat:",e.message||e)}finally{loadingChats=false}}
+async function loadThread(c,silent){const d=await chatRpc("chat_thread",{p_peer:c.id});c.name=d.nama||c.name;c.msgs=(d.pesan||[]).map((m,i)=>({id:String(i),me:!!m.dari_saya,who:"",t:m.waktu_iso?new Date(m.waktu_iso).getTime():Date.now(),text:m.teks||"",st:"read"}));c.unread=0;if(S.room===c.id&&!silent){const el=$("#orM");if(el){el.innerHTML=msgs(c,0);el.scrollTop=el.scrollHeight}}return c}
 const COL=["#e0752b","#3b82c4","#8e5fc7","#c2477b","#6d6bc8","#b8892a","#5c7ac9"],hc=s=>COL[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
 const ini=n=>n.split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join("");
 const av=(c,ck)=>{const ph=c.type!=="grup"&&c.uid?(user(c.uid)||{}).avatar:null;return `<div class="ob-av" style="background:${c.type==="grup"?"#6c6c92":hc(c.name)}">${c.type==="grup"?ico("grp"):ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:ini(c.name)}${ck?`<span class="ck">${ico("check")}</span>`:""}</div>`};
@@ -1761,11 +1766,11 @@ const fit=()=>{
     if(gap<140)m.scrollTop=m.scrollHeight;
   });
 };
-function send(){const c=C.find(x=>x.id===S.room),t=$("#orT"),v=t.value.trim();if(!v)return;const m={id:Math.random().toString(36).slice(2),me:1,who:"",t:Date.now(),text:v,st:"sent"};c.msgs.push(m);c.draft="";t.value="";grow(t);$("#orS").innerHTML=sendBtn(0);const re=()=>{if(S.room===c.id){const el=$("#orM"),b=el.scrollHeight-el.clientHeight-el.scrollTop<120;el.innerHTML=msgs(c,0);if(b)el.scrollTop=el.scrollHeight}list()};re();$("#orM").scrollTop=$("#orM").scrollHeight;
-}
+async function send(){const c=C.find(x=>x.id===S.room),t=$("#orT"),v=t.value.trim();if(!c||!v)return;const btn=$("#orS").querySelector("button");if(btn)btn.disabled=true;try{await chatRpc("chat_send",{p_peer:c.id,p_teks:v});t.value="";c.draft="";grow(t);await loadThread(c,true);if(S.room===c.id){const el=$("#orM");el.innerHTML=msgs(c,0);el.scrollTop=el.scrollHeight}$("#orS").innerHTML=sendBtn(0);list()}catch(e){toast(e.message||"Pesan gagal dikirim. Coba lagi.");if(btn)btn.disabled=false}}
+
 /* aksi */
 const selC=()=>[...S.sel].map(id=>C.find(c=>c.id===id));
-function contacts(){const names=[...new Set([...C.filter(c=>c.type==="pribadi").map(c=>c.name),...EXTRA])].sort();return`<h3>Obrolan Baru<button data-x aria-label="Tutup">${ico("x")}</button></h3><ul class="ob-nc">${FEAT.grupBaru?`<li style="border:0;padding:0"><button class="ob-row" data-nc="grup" style="padding:8px 2px"><div class="ob-av" style="background:#6665d3">${ico("grp")}</div><div class="ob-mid"><div class="ob-l1"><b>Grup baru</b><span class="ob-soon">Segera hadir</span></div></div></button></li>`:""}${names.map(n=>`<li style="border:0;padding:0"><button class="ob-row" data-nc="${esc(n)}" style="padding:8px 2px"><div class="ob-av" style="background:${hc(n)}">${ini(n)}</div><div class="ob-mid"><div class="ob-l1"><b>${esc(n)}</b></div></div></button></li>`).join("")}${names.length?"":`<li style="border:0;padding:12px 2px;color:#6b7480;font-size:13.5px">Belum ada kontak.</li>`}</ul>`}
+function contacts(){const names=C.filter(c=>c.type==="pribadi").sort((a,b)=>a.name.localeCompare(b.name));return`<h3>Obrolan Baru<button data-x aria-label="Tutup">${ico("x")}</button></h3><ul class="ob-nc">${FEAT.grupBaru?`<li style="border:0;padding:0"><button class="ob-row" data-nc="grup" style="padding:8px 2px"><div class="ob-av" style="background:#6665d3">${ico("grp")}</div><div class="ob-mid"><div class="ob-l1"><b>Grup baru</b><span class="ob-soon">Segera hadir</span></div></div></button></li>`:""}${names.map(c=>`<li style="border:0;padding:0"><button class="ob-row" data-nc="${esc(c.id)}" style="padding:8px 2px"><div class="ob-av" style="background:${hc(c.name)}">${ini(c.name)}</div><div class="ob-mid"><div class="ob-l1"><b>${esc(c.name)}</b></div></div></button></li>`).join("")}${names.length?"":`<li style="border:0;padding:12px 2px;color:#6b7480;font-size:13.5px">Belum ada kontak.</li>`}</ul>`}
 function init(){const el=$("#v-obrolan");el.innerHTML=`<div class="ob"><div class="ob-top"><div class="ob-sel" id="obSel" hidden></div><div class="ob-search">${ico("search")}<input id="obQ" type="search" placeholder="Cari obrolan atau pesan" aria-label="Cari obrolan atau pesan" autocomplete="off"><button id="obQx" aria-label="Hapus pencarian" hidden>${ico("x")}</button></div><div class="ob-chips" id="obChips" role="group" aria-label="Filter obrolan"></div></div><div id="obList"></div><div class="ob-fabw"><button class="ob-fab" data-ob="new" aria-label="Obrolan baru">${ico("newchat")}</button></div></div>`;all();
 const q=$("#obQ");q.addEventListener("input",()=>{S.q=q.value;$("#obQx").hidden=!q.value;list()});$("#obQx").onclick=()=>{q.value="";S.q="";$("#obQx").hidden=true;list();q.focus()};
 let lp,lf=0,sx,sy;const rowOf=e=>e.target.closest(".ob-row[data-id]");
@@ -1775,7 +1780,7 @@ el.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-sx)>8||Math.abs(e.cl
 el.addEventListener("contextmenu",e=>{const r=rowOf(e);if(r&&!r.dataset.m){e.preventDefault();S.sel.add(r.dataset.id);all()}});
 el.addEventListener("click",e=>{const r=rowOf(e),f=e.target.closest("[data-f]"),b=e.target.closest("[data-ob]");
 if(f){S.f=f.dataset.f;all();return}
-if(r){if(lf){lf=0;return}if(S.sel.size&&!r.dataset.m){S.sel.has(r.dataset.id)?S.sel.delete(r.dataset.id):S.sel.add(r.dataset.id);all()}else open(r.dataset.id,r.dataset.m);return}
+if(r){if(lf){lf=0;return}if(S.sel.size&&!r.dataset.m){S.sel.has(r.dataset.id)?S.sel.delete(r.dataset.id):S.sel.add(r.dataset.id);all()}else{const c=C.find(x=>x.id===r.dataset.id);if(c)loadThread(c,true).then(()=>open(r.dataset.id,r.dataset.m)).catch(x=>toast(x.message||"Pesan gagal dimuat."))}return}
 if(!b)return;const a=b.dataset.ob,ch=selC();
 if(a==="new")sheet(contacts());else if(a==="cancel"){S.sel.clear();all()}
 else if(a==="pin"){const allP=ch.every(c=>c.pin);if(!allP&&C.filter(c=>c.pin&&!S.sel.has(c.id)).length+ch.length>3){toast("Anda hanya dapat menyematkan 3 obrolan");return}ch.forEach(c=>c.pin=allP?0:1);S.sel.clear();all();toast(allP?"Sematan dilepas":"Obrolan disematkan")}
@@ -1783,16 +1788,15 @@ else if(a==="mute"){const m=ch.every(c=>c.mute);ch.forEach(c=>c.mute=m?0:1);S.se
 else if(a==="read"){if(ch.some(isUn))ch.forEach(c=>{c.unread=0;c.dot=0});else ch.forEach(c=>c.dot=1);S.sel.clear();all()}
 else if(a==="del"){const n=ch.length;sheet(`<h3>Hapus ${n} obrolan?<button data-x aria-label="Tutup">${ico("x")}</button></h3><p style="color:#4d4c60;margin-bottom:6px">Seluruh pesan pada ${n>1?"obrolan ini":"obrolan ini"} akan dihapus dari perangkat Anda dan tidak dapat dikembalikan.</p><div class="tg"><button class="tg-btn d" data-ob2="del">${ico("trash")}Hapus</button><button class="tg-btn s" data-x>Batal</button></div>`)}});
 $("#sh").addEventListener("click",e=>{const b=e.target.closest("[data-ob2],[data-nc]");if(!b)return;if(b.dataset.ob2==="del"){closeSheet();const ids=S.sel;C=C.filter(c=>!ids.has(c.id));S.sel.clear();all();toast("Obrolan dihapus")}
-else if(b.dataset.nc){const n=b.dataset.nc;closeSheet();if(n==="grup"){toast("Grup baru belum tersedia");return}let c=C.find(x=>x.name===n&&x.type==="pribadi");if(!c){c={id:"n"+Date.now(),name:n,type:"pribadi",online:0,seen:"beberapa waktu lalu",msgs:[]};C.push(c)}open(c.id)}},true);
+else if(b.dataset.nc){const n=b.dataset.nc;closeSheet();if(n==="grup"){toast("Grup baru belum tersedia");return}let c=C.find(x=>x.id===n&&x.type==="pribadi");if(!c)return;loadThread(c,true).then(()=>open(c.id)).catch(x=>toast(x.message||"Pesan gagal dimuat."))}},true);
 room().addEventListener("click",e=>{const b=e.target.closest("[data-or]");if(!b)return;const a=b.dataset.or;if(a==="back"){/^#\/obrolan\/./.test(location.hash)?history.back():close()}else if(a==="send")send();else if(a==="mic")toast("Pesan suara belum tersedia");else if(a==="att")toast("Lampiran belum tersedia")});
 room().addEventListener("input",e=>{if(e.target.id!=="orT")return;grow(e.target);$("#orS").innerHTML=sendBtn(!!e.target.value.trim())});
 room().addEventListener("keydown",e=>{if(e.target.id==="orT"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 addEventListener("hashchange",()=>{if(S.room!==null&&!/^#\/obrolan\/./.test(location.hash))close()});
+addEventListener("online",()=>refreshChats(true));document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME.id)refreshChats(true)});
 if(window.visualViewport){visualViewport.addEventListener("resize",fit)}}
-function openWith(uid,u){let c=C.find(x=>x.type==="pribadi"&&(x.uid===uid||x.name===u.nama));if(!c){c={id:"u_"+uid,uid:uid,name:u.nama,type:"pribadi",online:/^(online|aktif|tersedia)$/i.test(u.status||"")?1:0,msgs:[]};C.unshift(c)}
-if(!/^#\/obrolan/.test(location.hash))location.hash="#/obrolan";
-setTimeout(()=>{open(c.id);if(window.__badge)window.__badge()},0)}
-return{init,close,openWith,unread:()=>vis().filter(isUn).length}})();
+function openWith(uid,u){refreshChats(true).then(()=>{const c=C.find(x=>x.id===String(uid));if(!c){toast("Kontak tidak tersedia pada wilayah Anda.");return}if(!/^#\/obrolan/.test(location.hash))location.hash="#/obrolan";setTimeout(()=>{loadThread(c,true).then(()=>open(c.id));if(window.__badge)window.__badge()},0)}).catch(e=>toast(e.message))}
+return{init,close,openWith,refresh:()=>refreshChats(true),unread:()=>vis().filter(isUn).length}})();
 Obrolan.init();
 (()=>{const g=$("#pgh"),s=()=>document.documentElement.style.setProperty("--pgh-h",g.getBoundingClientRect().height+"px");if(window.ResizeObserver)new ResizeObserver(s).observe(g);addEventListener("resize",s);s()})();
 const TITLES={beranda:"Beranda",tugas:"Tugas",obrolan:"Obrolan",bantuan:"Bantuan",profil:"Profil"};
@@ -1921,9 +1925,9 @@ function finish(){if(done)return;done=1;var s=$("sp"),hideSplash=function(){if(s
   var r=await sb.rpc("kegiatan_saya"),p=await sb.rpc("profil_saya");
   if(netErr(r)||netErr(p)){enterOffline();return}
   if(r.error||!r.data||r.data.role!=="kader"||p.error||!p.data||p.data.role!=="kader"||p.data.status==="Nonaktif"){await sb.auth.signOut();try{localStorage.removeItem("jw_profile_cache_v1")}catch(_){}S.clear();show("lg");return}
-  window.JWApplyKaderProfile(p.data,q.data.session.user&&q.data.session.user.email);show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload()}catch(_){}}
+  window.JWApplyKaderProfile(p.data,q.data.session.user&&q.data.session.user.email);show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload();Obrolan.refresh();if(window.JWAssignments)JWAssignments.refresh()}catch(_){}}
  ).catch(function(e){if(isNet(e)){enterOffline()}else{S.clear();show("lg")}}).finally(hideSplash);else{var hasPending=false;try{hasPending=!!localStorage.getItem("jw_kader_pending_activation_v1")}catch(_){}if(hasPending)window.JW_SUPABASE_READY.then(async function(sb){var email=await window.JWResumeKaderActivation(sb);if(email){var n=$("lem");if(n)n.value=email;show("lg")}else show(seen()?"lg":"wl")}).catch(function(e){console.warn("Aktivasi Kader belum selesai",e);show("lg")}).finally(hideSplash);else{show(seen()?"lg":"wl");hideSplash()}}}
-window.Flow={login:function(){JWCore.rec("login",{});S.set();try{location.hash="#/beranda"}catch(_){}show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload()}catch(_){}},logout:async function(){S.clear();try{localStorage.removeItem("jw_profile_cache_v1")}catch(_){}try{await window.JW_SUPABASE_READY.then(function(sb){return sb.auth.signOut()})}catch(_){}JWCore.rec("logout",{});try{history.replaceState(null,"",location.pathname)}catch(_){}show("lg");try{location.reload()}catch(_){}}};
+window.Flow={login:function(){JWCore.rec("login",{});S.set();try{location.hash="#/beranda"}catch(_){}show("home");try{JWCore.sync();if(window.JWPhoto)JWPhoto.upload();Obrolan.refresh();if(window.JWAssignments)JWAssignments.refresh()}catch(_){}},logout:async function(){S.clear();try{localStorage.removeItem("jw_profile_cache_v1")}catch(_){}try{await window.JW_SUPABASE_READY.then(function(sb){return sb.auth.signOut()})}catch(_){}JWCore.rec("logout",{});try{history.replaceState(null,"",location.pathname)}catch(_){}show("lg");try{location.reload()}catch(_){}}};
 var rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 var skipSp=document.documentElement.classList.contains("nosp");setTimeout(finish,skipSp?0:(rm?300:6500));$("sp").addEventListener("click",finish);
 })();</script>

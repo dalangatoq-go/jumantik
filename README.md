@@ -44,3 +44,9 @@ Beranda kini menggunakan adapter sosial Supabase (`jw-social-feed.js`) dengan po
 - Penolakan NIK ditampilkan sesuai alasannya (belum terdaftar, sudah aktif, koordinator nonaktif).
 - `kader_aktivasi` idempoten; akun login yatim dibersihkan otomatis (cron). Lihat `supabase/migrations/202612070001_aktivasi_kader_tahan_gagal.sql`.
 - Cache service worker dinaikkan ke `jw-cache-social-v12`. **Deploy ulang seluruh isi folder ini**; versi lama di HP kader (alur OTP) akan terganti saat PWA dibuka dalam keadaan online.
+
+
+## Integrasi lintas-PWA (2026-12-07)
+- Obrolan memakai RPC chat bersama; kontak ditentukan server dari role dan wilayah aktif.
+- Penugasan koordinator ditampilkan di halaman Tugas dan status dapat diterima, dimulai, atau diselesaikan.
+- Sinkronisasi log hanya memajukan cursor jika seluruh batch dikonfirmasi diterima atau duplikat yang telah berhasil. Catatan gagal tetap antre untuk dicoba ulang.
