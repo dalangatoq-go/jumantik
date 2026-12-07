@@ -2002,42 +2002,106 @@ function clearPending(){try{localStorage.removeItem(PKEY)}catch(_){}}
 // Alur lama menyimpan data untuk verifikasi OTP. Alur baru tanpa OTP: sisa data lama cukup dibersihkan.
 window.JWResumeKaderActivation=async function(){clearPending();return null};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-// Backend (Supabase): RPC kader_aktivasi_cek (cek NIK + wilayah) dan kader_aktivasi (buat profil kader).
-// Akun login dibuat langsung lewat signUp; tidak ada kode OTP (Supabase Auth: Confirm email = nonaktif).
+// Backend (Supabase): kader_aktivasi_cek (cek NIK), kader_aktivasi_validasi (pra-validasi tanpa efek samping),
+// kader_aktivasi (buat profil, idempoten). Akun login dibuat lewat signUp HANYA setelah pra-validasi lolos,
+// dan percobaan ulang memakai kembali akun yang sudah dibuat sehingga tidak ada akun yatim / "User already registered".
+/*JW-API-START*/
+var AKT={uid:null,email:null,pw:null}; // akun login yang sudah dibuat pada percobaan aktivasi ini (sesi masih hidup)
+function aErr(m,c,x){var e=new Error(m);e.__aktivasi=true;if(c)e.code=c;if(x)for(var k in x)e[k]=x[k];return e}
+function netErr(e){if(typeof navigator!=="undefined"&&navigator.onLine===false)return true;if(!e)return false;var m=String(e.message||e),st=+e.status||0;return e.name==="TypeError"||e.name==="AuthRetryableFetchError"||st>=500||/failed to fetch|networkerror|network request|load failed|dynamically imported|timeout|aborted/i.test(m)}
+var MSG_NET="Tidak dapat terhubung ke server. Periksa sinyal internet lalu coba lagi.";
+var NIK_TOLAK={
+ tidak_valid:{m:"NIK harus 16 digit angka.",t:"NIK tidak valid",s:"Periksa kembali NIK pada KTP atau Kartu Keluarga."},
+ tidak_terdaftar:{m:"NIK belum terdaftar di data kader.",t:"NIK belum terdaftar",s:"Hubungi Koordinator Wilayah Anda untuk mendaftarkan NIK, lalu lanjutkan aktivasi akun."},
+ sudah_aktif:{m:"NIK ini sudah diaktivasi.",t:"Akun sudah aktif",s:"Kembali ke halaman login, lalu masuk memakai email dan password Anda."},
+ koordinator_nonaktif:{m:"Koordinator Anda sedang nonaktif.",t:"Koordinator nonaktif",s:"Hubungi administrator untuk mengaktifkan kembali koordinator Anda."}};
+function nikTolak(a){var t=NIK_TOLAK[a]||NIK_TOLAK.tidak_terdaftar;return aErr(t.m,"NIK_DITOLAK",{judul:t.t,saran:t.s,alasan:a})}
+var VAL_MSG={tidak_valid:"NIK harus 16 digit angka.",tidak_terdaftar:"NIK belum terdaftar. Hubungi Koordinator Wilayah Anda.",sudah_aktif:"NIK ini sudah diaktivasi. Kembali ke halaman login, lalu masuk.",koordinator_nonaktif:"Koordinator Anda sedang nonaktif. Hubungi administrator.",rw_di_luar_wilayah:"RW berada di luar wilayah koordinator Anda. Ubah data diri."};
+function isDup(e){return!!e&&(e.code==="user_already_exists"||e.code==="email_exists"||/already|registered|exists/i.test(String(e.message||"")))}
+function authErr(e){var m=String(e&&e.message||""),c=e&&e.code,st=+(e&&e.status)||0;
+ if(netErr(e))return aErr(MSG_NET,"NET");
+ if(c==="over_email_send_rate_limit"||c==="over_request_rate_limit"||st===429)return aErr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.","RATE");
+ if(c==="weak_password"||/password.*(weak|short|least)|weak.*password/i.test(m))return aErr("Password terlalu lemah. Gunakan minimal 8 karakter dengan huruf dan angka.","PW");
+ if(c==="email_address_invalid"||/invalid.*email|email.*invalid/i.test(m))return aErr("Alamat email tidak diterima. Periksa penulisan email atau gunakan email lain.","EMAIL");
+ if(c==="signup_disabled"||/signups? not allowed|signup.*disabled/i.test(m))return aErr("Pendaftaran akun sedang dinonaktifkan. Hubungi administrator.","OFF");
+ return aErr("Akun login belum bisa dibuat. Coba lagi beberapa saat.","AUTH")}
+var PROF_PASS=/^(Belum masuk|NIK |Nama |Nomor HP|Alamat |Pilih RW|RT |Koordinator |RW |Data sudah|Email akun)/;
+function profErr(e){var m=String(e&&e.message||"");
+ if(netErr(e))return aErr(MSG_NET,"NET");
+ if(/sudah memiliki profil/i.test(m))return aErr("Email ini sudah dipakai akun kader yang aktif. Silakan masuk, atau gunakan email lain.","SUDAH_AKTIF");
+ if(/NIK belum didaftarkan koordinator atau sudah diaktivasi/i.test(m))return aErr("NIK ini tidak lagi dapat diaktivasi. Mungkin sudah diaktivasi atau pendaftarannya dibatalkan. Hubungi koordinator Anda.","NIK");
+ if(PROF_PASS.test(m))return aErr(m,"PROFIL");
+ return aErr("Data belum bisa disimpan. Coba lagi, atau hubungi koordinator bila terus berulang.","PROFIL")}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function dropSession(sb){try{await sb.auth.signOut()}catch(_){}AKT={uid:null,email:null,pw:null}}
+var MSG_EMAIL_DIPAKAI="Email ini sudah terdaftar. Jika Anda baru saja memulai aktivasi, masukkan password yang sama seperti sebelumnya. Atau gunakan email lain; akun yang tidak diselesaikan dibebaskan otomatis sekitar 1 jam.";
+async function ensureAccount(sb,b){
+ if(AKT.uid){ // percobaan ulang: akun dari percobaan sebelumnya masih hidup, jangan dibuat lagi
+  var cs=await sb.auth.getSession(),cu=cs&&cs.data&&cs.data.session&&cs.data.session.user;
+  if(cu&&cu.id===AKT.uid&&AKT.email===b.email){
+   if(AKT.pw!==b.password){var up=await sb.auth.updateUser({password:b.password});if(up.error)throw authErr(up.error);AKT.pw=b.password}
+   return cs.data.session;
+  }
+  await dropSession(sb); // email diganti: akun lama kedaluwarsa otomatis di server
+ }
+ var r;try{r=await sb.auth.signUp({email:b.email,password:b.password,options:{data:{nik:b.nik}}})}catch(e){r={error:e}}
+ var ses=null;
+ if(r.error){
+  if(!isDup(r.error))throw authErr(r.error);
+  var si;try{si=await sb.auth.signInWithPassword({email:b.email,password:b.password})}catch(e){si={error:e}}
+  if(si.error||!si.data||!si.data.session){if(si.error&&netErr(si.error))throw aErr(MSG_NET,"NET");throw aErr(MSG_EMAIL_DIPAKAI,"EMAIL_DIPAKAI")}
+  ses=si.data.session;
+ }else ses=r.data&&r.data.session;
+ if(!ses){
+  var s2;try{s2=await sb.auth.signInWithPassword({email:b.email,password:b.password})}catch(e){s2={error:e}}
+  ses=s2.data&&s2.data.session;
+  if(!ses){
+   if(s2.error&&netErr(s2.error))throw aErr(MSG_NET,"NET");
+   if(s2.error&&/not confirmed/i.test(s2.error.message||""))throw aErr("Akun dibuat, tetapi belum bisa masuk otomatis karena email belum dikonfirmasi. Hubungi administrator.","KONFIRMASI");
+   throw aErr(MSG_EMAIL_DIPAKAI,"EMAIL_DIPAKAI");
+  }
+ }
+ AKT={uid:ses.user.id,email:b.email,pw:b.password};
+ return ses;
+}
+async function saveProfile(sb,b,pr){var a;
+ for(var i=0;i<2;i++){
+  try{a=await sb.rpc("kader_aktivasi",{p_nik:b.nik,p_nama:pr.nama,p_hp:pr.hp,p_alamat:pr.alamat,p_rw:Number(pr.rw),p_rt:Number(pr.rt)})}catch(e){a={error:e}}
+  if(!a.error)return a.data;
+  if(i===0&&netErr(a.error)){await sleep(800);continue} // aman diulang: fungsi server idempoten
+  break;
+ }
+ throw profErr(a.error);
+}
 function api(p,b){return window.JW_SUPABASE_READY.then(async function(sb){
  if(p==="/nik"){
-  var c=await sb.rpc("kader_aktivasi_cek",{p_nik:b.nik});if(c.error)throw new Error("Tidak dapat memeriksa NIK saat ini.");
-  if(!c.data||!c.data.ok){var e=new Error("NIK belum terdaftar. Hubungi Koordinator Wilayah Anda.");e.code="NIK_NOT_FOUND";throw e}
+  var c;try{c=await sb.rpc("kader_aktivasi_cek",{p_nik:b.nik})}catch(e){c={error:e}}
+  if(c.error)throw aErr(netErr(c.error)?MSG_NET:"Tidak dapat memeriksa NIK saat ini. Coba lagi.","CEK");
+  if(!c.data||!c.data.ok)throw nikTolak(c.data&&c.data.alasan);
   D.wilayah=c.data.wilayah||null;D.koordinator=c.data.koordinator||null;return c.data;
  }
  if(p==="/aktifkan"){
-  var pr=b.profil||{},ses=null;
-  var r=await sb.auth.signUp({email:b.email,password:b.password,options:{data:{nik:b.nik}}});
-  if(r.error){
-   if(!/already|registered|exists/i.test(r.error.message||""))throw new Error(r.error.message||"Akun login tidak dapat dibuat.");
-   var si=await sb.auth.signInWithPassword({email:b.email,password:b.password});
-   if(si.error||!si.data||!si.data.session)throw new Error("Email ini sudah dipakai akun lain. Gunakan email lain.");
-   ses=si.data.session;
-  }else ses=r.data&&r.data.session;
-  if(!ses){
-   var s2=await sb.auth.signInWithPassword({email:b.email,password:b.password});ses=s2.data&&s2.data.session;
-   if(!ses){if(s2.error&&/not confirmed/i.test(s2.error.message||""))throw new Error("Akun dibuat, tetapi belum bisa masuk otomatis. Nonaktifkan \"Confirm email\" di pengaturan Supabase Auth, lalu coba lagi.");throw new Error("Email ini sudah dipakai akun lain. Gunakan email lain.")}
-  }
-  var a=await sb.rpc("kader_aktivasi",{p_nik:b.nik,p_nama:pr.nama,p_hp:pr.hp,p_alamat:pr.alamat,p_rw:Number(pr.rw),p_rt:Number(pr.rt)});
-  await sb.auth.signOut();
-  if(a.error)throw new Error(a.error.message||"Aktivasi profil kader gagal.");
-  return a.data;
+  var pr=b.profil||{};
+  var v;try{v=await sb.rpc("kader_aktivasi_validasi",{p_nik:b.nik,p_rw:Number(pr.rw)})}catch(e){v={error:e}}
+  if(v.error)throw aErr(netErr(v.error)?MSG_NET:"Data belum bisa diperiksa. Coba lagi.","CEK");
+  if(!v.data||!v.data.ok)throw aErr(VAL_MSG[v.data&&v.data.alasan]||"Data belum bisa diaktivasi. Hubungi koordinator Anda.","VALID");
+  await ensureAccount(sb,b);
+  var out=await saveProfile(sb,b,pr);
+  await dropSession(sb);
+  return out;
  }
- throw new Error("Tahap aktivasi tidak dikenal.");
- });
+ throw aErr("Tahap aktivasi tidak dikenal.","TAHAP");
+ }).catch(function(e){if(e&&e.__aktivasi)throw e;throw aErr(netErr(e)?MSG_NET:"Terjadi gangguan. Coba lagi.","ERR")});
 }
+window.__jwAktDrop=function(){return window.JW_SUPABASE_READY.then(function(sb){if(AKT.uid)return dropSession(sb)}).catch(function(){})};
+/*JW-API-END*/
 function fd(id,l,o,h){return '<div class="fd"><label for="'+id+'">'+l+'</label><div class="ip" id="p_'+id+'"><input id="'+id+'" class="'+(o.k||"")+'" type="'+(o.t||"text")+'" inputmode="'+(o.m||"text")+'" autocomplete="'+(o.a||"off")+'" enterkeyhint="'+(o.e||"next")+'" maxlength="'+(o.x||80)+'"'+(o.p?' placeholder="'+o.p+'"':"")+(o.c?' autocapitalize="'+o.c+'"':"")+' spellcheck="false" aria-describedby="e_'+id+'">'+(o.pw?'<button type="button" class="ey" data-eye aria-label="Tampilkan password">Lihat</button>':"")+'</div>'+(h?'<div class="hn">'+h+'</div>':"")+'<div class="fe" id="e_'+id+'"></div></div>'}
 function rwField(){return '<div class="fd"><label for="aRw">RW</label><div class="ip lc" id="p_aRw"><input id="aRw" type="text" inputmode="numeric" autocomplete="off" maxlength="3" readonly aria-describedby="h_aRw e_aRw"><select id="aRwSel" aria-label="Pilih RW" hidden></select></div><div class="hn" id="h_aRw">Terkunci sesuai wilayah koordinator</div><div class="fe" id="e_aRw"></div></div>'}
 var CK='<div class="ok2"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
 var TS='<div class="tsw" id="aTs" role="alert" aria-live="assertive" hidden><span class="tsi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 6.5v7M12 17.5h.01"/></svg></span><div class="tsb"><b>NIK belum terdaftar</b><span>Hubungi Koordinator Wilayah Anda untuk mendaftarkan NIK, lalu lanjutkan aktivasi akun.</span></div><button type="button" class="tsx" aria-label="Tutup pemberitahuan">&times;</button></div>';
 var tt=0;function hideT(){clearTimeout(tt);$("aTs").hidden=true}
-function toast(){var t=$("aTs");t.hidden=false;t.style.animation="none";void t.offsetWidth;t.style.animation="";clearTimeout(tt);tt=setTimeout(hideT,9000)}
-function fail(x){if(x&&x.code==="NIK_NOT_FOUND"){fe("aNik","NIK belum terdaftar di data kader.");$("p_aNik").classList.remove("ok");toast();var n=$("aNik");n.focus();n.select();return}err(x&&x.name==="AbortError"?"Permintaan terlalu lama. Coba lagi.":(x&&x.message)||"Gagal. Coba lagi.")}
+function toast(jd,sr){var t=$("aTs"),bx=t.querySelector(".tsb");if(jd)bx.querySelector("b").textContent=jd;if(sr)bx.querySelector("span").textContent=sr;t.hidden=false;t.style.animation="none";void t.offsetWidth;t.style.animation="";clearTimeout(tt);tt=setTimeout(hideT,9000)}
+function fail(x){if(x&&x.code==="NIK_DITOLAK"&&cur===0){fe("aNik",x.message);$("p_aNik").classList.remove("ok");toast(x.judul,x.saran);var n=$("aNik");n.focus();n.select();return}err(x&&x.name==="AbortError"?"Permintaan terlalu lama. Coba lagi.":(x&&x.message)||"Gagal. Coba lagi.")}
 var ST=[
  {h:"Masukkan NIK Anda",p:"NIK dicocokkan dengan data kader Jumantik Warakas yang didaftarkan koordinator. Nomor ini ada di KTP atau Kartu Keluarga.",b:fd("aNik","NIK",{m:"numeric",x:16,e:"go",p:"16 digit angka"},'<span id="aCt">0 dari 16 digit</span>'),n:"nik",l:"Periksa NIK"},
  {h:"Lengkapi data diri",p:"Pastikan data ini benar. Koordinator memakainya untuk menghubungi Anda.",b:'<div class="hn" id="aKo" hidden></div>'+fd("aNama","Nama lengkap",{a:"name",c:"words"})+fd("aAl","Alamat",{a:"street-address",c:"sentences",x:160,p:"Jalan dan nomor rumah"})+fd("aHp","Nomor HP",{t:"tel",m:"tel",a:"tel",x:15,p:"081234567890"})+'<div class="r2">'+fd("aRt","RT",{m:"numeric",x:2,e:"done",p:"mis. 3"})+rwField()+'</div>',n:"prof",l:"Lanjut"},
@@ -2076,7 +2140,7 @@ function setupRw(){var w=D.wilayah||{},i=$("aRw"),s=$("aRwSel"),p=$("p_aRw"),h=$
  if(list.length===1){i.value=String(list[0]);h.textContent="Terkunci sesuai wilayah koordinator (RW "+list[0]+")."}
  else if(list.length>1){s.innerHTML='<option value="">Pilih RW</option>'+list.map(function(n){return'<option value="'+n+'">RW '+n+'</option>'}).join("");s.hidden=false;i.hidden=true;p.classList.remove("lc");h.textContent="Pilih RW di dalam wilayah koordinator (RW "+list[0]+" sampai "+list[list.length-1]+")."}
 }
-function wipe(){A.querySelectorAll("input").forEach(function(x){x.value="";x.readOnly=x.id==="aRw";x.type=x.id==="aPw"||x.id==="aPw2"?"password":x.type;fe(x.id,"")});A.querySelectorAll(".ip").forEach(function(p){p.classList.remove("ok")});$("aCt").textContent="0 dari 16 digit";rq();var e=A.querySelector("[data-eye]");e.textContent="Lihat";D={};setupRw()}
+function wipe(){if(window.__jwAktDrop)window.__jwAktDrop();A.querySelectorAll("input").forEach(function(x){x.value="";x.readOnly=x.id==="aRw";x.type=x.id==="aPw"||x.id==="aPw2"?"password":x.type;fe(x.id,"")});A.querySelectorAll(".ip").forEach(function(p){p.classList.remove("ok")});$("aCt").textContent="0 dari 16 digit";rq();var e=A.querySelector("[data-eye]");e.textContent="Lihat";D={};setupRw()}
 function rq(){var r=pwOk($("aPw").value);A.querySelectorAll("#aRq li").forEach(function(li,k){li.classList.toggle("y",r[k])})}
 function open(){D={};wipe();__sw(L,A);try{history.pushState({jwAct:1},"");hp=1}catch(_){}go(0)}
 function shut(fp){hideT();var n=$("lem"),w=$("pw");__sw(A,L);var ok=D.done,nk=D.email;wipe();D={};if(ok)n.value=nk;if(hp&&!fp){skip=1;history.back()}hp=0;setTimeout(function(){try{scrollTo(0,0);(n.value?w:n).focus()}catch(_){}},270)}

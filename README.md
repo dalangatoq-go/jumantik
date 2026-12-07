@@ -36,3 +36,11 @@ Beranda kini menggunakan adapter sosial Supabase (`jw-social-feed.js`) dengan po
 - Foto pada kartu penulis Beranda kini mengikuti foto profil akun (inisial bila belum ada foto).
 - Avatar daftar dan layar Obrolan memakai foto profil lawan bicara bila tersedia.
 - Cache service worker dinaikkan ke `jw-cache-social-v8`.
+
+
+## Versi 1.8.1 — Aktivasi kader tahan gagal
+
+- Akun login kini dibuat hanya setelah `kader_aktivasi_validasi` lolos; percobaan ulang memakai kembali akun yang sudah dibuat. Galat "User already registered" tidak lagi muncul ke kader.
+- Penolakan NIK ditampilkan sesuai alasannya (belum terdaftar, sudah aktif, koordinator nonaktif).
+- `kader_aktivasi` idempoten; akun login yatim dibersihkan otomatis (cron). Lihat `supabase/migrations/202612070001_aktivasi_kader_tahan_gagal.sql`.
+- Cache service worker dinaikkan ke `jw-cache-social-v12`. **Deploy ulang seluruh isi folder ini**; versi lama di HP kader (alur OTP) akan terganti saat PWA dibuka dalam keadaan online.
