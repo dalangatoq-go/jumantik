@@ -1174,6 +1174,15 @@ body.kb #act h2{font-size:19px}body.kb #act .lead:not(.keep){display:none}body.k
 #act .hn{font-size:13px;color:#5b6570}
 #act .fe{font-size:13px;line-height:1.35;color:#c62828}#act .fe:empty{display:none}
 #act .r2{display:flex;gap:12px}#act .r2>.fd{flex:1}
+#act input[readonly]{background:#eeeef7;border-color:#cfcfe0;color:#4a495d;cursor:default}#act input[readonly]:focus{box-shadow:none}
+#act .ip.lc input{padding-right:104px}
+#act .ip.lc:after{content:"Terkunci";position:absolute;right:14px;top:50%;transform:translateY(-50%);padding:3px 10px;border-radius:999px;background:#e3e2fa;color:#403fa8;font-size:12px;font-weight:700;line-height:1.4;pointer-events:none}
+#act select{width:100%;min-height:52px;border:2px solid #8fe0b9;border-radius:999px;background:#fff;padding:0 20px;font-size:16px;font-family:inherit;color:#222;outline:0}
+#act select:focus{border-color:#6665d3;box-shadow:0 0 0 3px rgba(102,101,211,.18)}#act select.bad{border-color:#d33;background:#fff7f7}
+#act .sm{margin:0;padding:4px 16px;background:#fff;border:2px solid #dcdcf3;border-radius:22px}
+#act .sm>div{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:12px 0;border-bottom:1px solid #ececf8}#act .sm>div:last-child{border-bottom:0}
+#act .sm dt{flex:none;font-size:13px;color:#5b6570;padding-top:2px}
+#act .sm dd{margin:0;min-width:0;font-weight:600;font-size:15px;text-align:right;word-break:break-word}
 #act .rq{list-style:none;padding:0;margin:-6px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#5b6570}
 #act .rq li:before{content:"\25CB";margin-right:5px}#act .rq li.y{color:#403fa8;font-weight:600}#act .rq li.y:before{content:"\2713"}
 #act input.otp{text-align:center;font-size:28px;font-weight:700;letter-spacing:.5em;padding-left:calc(20px + .5em);min-height:64px}
@@ -1987,108 +1996,117 @@ body.sh-open{overflow:hidden;overscroll-behavior:none}
 </style>
 
 <script>(function(){
-var $=function(i){return document.getElementById(i)},A=$("act"),L=$("lg"),cur=0,D={},busy=0,tm=0,hp=0,skip=0,S,P;
+var $=function(i){return document.getElementById(i)},A=$("act"),L=$("lg"),cur=0,D={},busy=0,hp=0,skip=0,S,P;
 var PKEY="jw_kader_pending_activation_v1";
-function savePending(){try{localStorage.setItem(PKEY,JSON.stringify({payload:{nik:D.nik,profil:D.profil,email:D.email},expiresAt:Date.now()+30*60*1000}))}catch(_){}}
 function clearPending(){try{localStorage.removeItem(PKEY)}catch(_){}}
-window.JWResumeKaderActivation=async function(sb){var saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||"null")}catch(_){}if(!saved||saved.expiresAt<Date.now()){clearPending();return null}
- var session=await sb.auth.getSession();if(!session.data||!session.data.session)return null;var p=saved.payload||{},pr=p.profil||{};
- var result=await sb.rpc("kader_aktivasi",{p_nik:p.nik,p_nama:pr.nama,p_hp:pr.hp,p_alamat:pr.alamat,p_rw:Number(pr.rw),p_rt:Number(pr.rt)});
- if(result.error)throw result.error;clearPending();await sb.auth.signOut();return p.email||null};
-// Hubungkan ke API aktivasi, mis. "/api/aktivasi". Kosong = belum terhubung ke server.
-// Endpoint: POST /nik, /mulai (kirim OTP), /kirim-ulang, /verifikasi. Respons error: {message}.
-// NIK tidak terdaftar: balas HTTP 404 atau {code:"NIK_NOT_FOUND"} di /nik agar toast Koordinator Wilayah tampil.
+// Alur lama menyimpan data untuk verifikasi OTP. Alur baru tanpa OTP: sisa data lama cukup dibersihkan.
+window.JWResumeKaderActivation=async function(){clearPending();return null};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+// Backend (Supabase): RPC kader_aktivasi_cek (cek NIK + wilayah) dan kader_aktivasi (buat profil kader).
+// Akun login dibuat langsung lewat signUp; tidak ada kode OTP (Supabase Auth: Confirm email = nonaktif).
 function api(p,b){return window.JW_SUPABASE_READY.then(async function(sb){
  if(p==="/nik"){
   var c=await sb.rpc("kader_aktivasi_cek",{p_nik:b.nik});if(c.error)throw new Error("Tidak dapat memeriksa NIK saat ini.");
   if(!c.data||!c.data.ok){var e=new Error("NIK belum terdaftar. Hubungi Koordinator Wilayah Anda.");e.code="NIK_NOT_FOUND";throw e}
   D.wilayah=c.data.wilayah||null;D.koordinator=c.data.koordinator||null;return c.data;
  }
- if(p==="/mulai"){
-  D.email=b.email;savePending();var r=await sb.auth.signUp({email:b.email,password:b.password,options:{data:{nik:b.nik},emailRedirectTo:window.location.origin+window.location.pathname}});
-  if(r.error){clearPending();throw new Error(r.error.message||"Tidak dapat mengirim kode verifikasi.");}
-  if(r.data&&r.data.session){D.emailVerified=true;D.email=b.email;$("aEm").readOnly=true;var pr=D.profil||{},a=await sb.rpc("kader_aktivasi",{p_nik:b.nik,p_nama:pr.nama,p_hp:pr.hp,p_alamat:pr.alamat,p_rw:Number(pr.rw),p_rt:Number(pr.rt)});if(a.error)throw new Error(a.error.message||"Aktivasi profil kader gagal.");clearPending();await sb.auth.signOut();return {activated:true}}
-  return {sent:true};
- }
- if(p==="/kirim-ulang"){
-  var rs=await sb.auth.resend({type:"signup",email:b.email});if(rs.error)throw new Error(rs.error.message||"Kode verifikasi tidak dapat dikirim ulang.");return {sent:true};
- }
- if(p==="/verifikasi"){
-  if(!D.emailVerified){var v=await sb.auth.verifyOtp({email:b.email,token:b.kode,type:"email"});
-   if(v.error||!v.data.session)throw new Error("Kode OTP tidak valid atau sudah kedaluwarsa.");D.emailVerified=true;$("aEm").readOnly=true}
-  var pr=D.profil||{};
+ if(p==="/aktifkan"){
+  var pr=b.profil||{},ses=null;
+  var r=await sb.auth.signUp({email:b.email,password:b.password,options:{data:{nik:b.nik}}});
+  if(r.error){
+   if(!/already|registered|exists/i.test(r.error.message||""))throw new Error(r.error.message||"Akun login tidak dapat dibuat.");
+   var si=await sb.auth.signInWithPassword({email:b.email,password:b.password});
+   if(si.error||!si.data||!si.data.session)throw new Error("Email ini sudah dipakai akun lain. Gunakan email lain.");
+   ses=si.data.session;
+  }else ses=r.data&&r.data.session;
+  if(!ses){
+   var s2=await sb.auth.signInWithPassword({email:b.email,password:b.password});ses=s2.data&&s2.data.session;
+   if(!ses){if(s2.error&&/not confirmed/i.test(s2.error.message||""))throw new Error("Akun dibuat, tetapi belum bisa masuk otomatis. Nonaktifkan \"Confirm email\" di pengaturan Supabase Auth, lalu coba lagi.");throw new Error("Email ini sudah dipakai akun lain. Gunakan email lain.")}
+  }
   var a=await sb.rpc("kader_aktivasi",{p_nik:b.nik,p_nama:pr.nama,p_hp:pr.hp,p_alamat:pr.alamat,p_rw:Number(pr.rw),p_rt:Number(pr.rt)});
+  await sb.auth.signOut();
   if(a.error)throw new Error(a.error.message||"Aktivasi profil kader gagal.");
-  clearPending();await sb.auth.signOut();return a.data;
+  return a.data;
  }
  throw new Error("Tahap aktivasi tidak dikenal.");
  });
 }
 function fd(id,l,o,h){return '<div class="fd"><label for="'+id+'">'+l+'</label><div class="ip" id="p_'+id+'"><input id="'+id+'" class="'+(o.k||"")+'" type="'+(o.t||"text")+'" inputmode="'+(o.m||"text")+'" autocomplete="'+(o.a||"off")+'" enterkeyhint="'+(o.e||"next")+'" maxlength="'+(o.x||80)+'"'+(o.p?' placeholder="'+o.p+'"':"")+(o.c?' autocapitalize="'+o.c+'"':"")+' spellcheck="false" aria-describedby="e_'+id+'">'+(o.pw?'<button type="button" class="ey" data-eye aria-label="Tampilkan password">Lihat</button>':"")+'</div>'+(h?'<div class="hn">'+h+'</div>':"")+'<div class="fe" id="e_'+id+'"></div></div>'}
+function rwField(){return '<div class="fd"><label for="aRw">RW</label><div class="ip lc" id="p_aRw"><input id="aRw" type="text" inputmode="numeric" autocomplete="off" maxlength="3" readonly aria-describedby="h_aRw e_aRw"><select id="aRwSel" aria-label="Pilih RW" hidden></select></div><div class="hn" id="h_aRw">Terkunci sesuai wilayah koordinator</div><div class="fe" id="e_aRw"></div></div>'}
 var CK='<div class="ok2"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
 var TS='<div class="tsw" id="aTs" role="alert" aria-live="assertive" hidden><span class="tsi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 6.5v7M12 17.5h.01"/></svg></span><div class="tsb"><b>NIK belum terdaftar</b><span>Hubungi Koordinator Wilayah Anda untuk mendaftarkan NIK, lalu lanjutkan aktivasi akun.</span></div><button type="button" class="tsx" aria-label="Tutup pemberitahuan">&times;</button></div>';
 var tt=0;function hideT(){clearTimeout(tt);$("aTs").hidden=true}
 function toast(){var t=$("aTs");t.hidden=false;t.style.animation="none";void t.offsetWidth;t.style.animation="";clearTimeout(tt);tt=setTimeout(hideT,9000)}
 function fail(x){if(x&&x.code==="NIK_NOT_FOUND"){fe("aNik","NIK belum terdaftar di data kader.");$("p_aNik").classList.remove("ok");toast();var n=$("aNik");n.focus();n.select();return}err(x&&x.name==="AbortError"?"Permintaan terlalu lama. Coba lagi.":(x&&x.message)||"Gagal. Coba lagi.")}
 var ST=[
- {h:"Masukkan NIK Anda",p:"NIK dicocokkan dengan data kader Jumantik Warakas. Nomor ini ada di KTP atau Kartu Keluarga.",b:fd("aNik","NIK",{m:"numeric",x:16,e:"go",p:"16 digit angka"},'<span id="aCt">0 dari 16 digit</span>'),n:"nik",l:"Periksa NIK"},
- {h:"Lengkapi profil",p:"Pastikan data ini benar. Koordinator memakainya untuk menghubungi Anda.",b:(D.koordinator?'<div class="hn" style="margin-bottom:12px">Koordinator wilayah: <b>'+D.koordinator+'</b></div>':"")+fd("aNama","Nama lengkap",{a:"name",c:"words"})+fd("aHp","Nomor HP",{t:"tel",m:"tel",a:"tel",x:15,p:"081234567890"})+'<div class="r2">'+fd("aRt","RT",{m:"numeric",x:3})+fd("aRw","RW",{m:"numeric",x:3})+'</div>'+fd("aAl","Alamat",{a:"street-address",c:"sentences",e:"done",x:160,p:"Jalan dan nomor rumah"}),n:"prof",l:"Lanjut"},
- {h:"Buat akun login",p:"Email dipakai untuk verifikasi dan pemulihan akun. Email ini menjadi nama pengguna untuk masuk.",b:fd("aEm","Email",{t:"email",m:"email",a:"email",c:"none",x:100,p:"nama@email.com"})+fd("aPw","Password",{t:"password",a:"new-password",c:"none",x:64,pw:1,p:"Buat password"})+'<ul class="rq" id="aRq"><li>Minimal 8 karakter</li><li>Ada huruf</li><li>Ada angka</li></ul>'+fd("aPw2","Ulangi password",{t:"password",a:"new-password",c:"none",x:64,e:"go"}),n:"akun",l:"Kirim kode verifikasi"},
- {h:"Verifikasi email",p:'<span id="aTo"></span>',k:1,b:fd("aOtp","Kode 6 digit (atau buka tautan email)",{k:"otp",m:"numeric",a:"one-time-code",x:12,e:"go",p:"------"},"Belum masuk? Cek folder spam."),x:'<div class="lks"><button type="button" class="lk" id="aRs"></button><button type="button" class="lk" data-n="chg">Ganti email</button></div>',n:"otp",l:"Verifikasi"},
+ {h:"Masukkan NIK Anda",p:"NIK dicocokkan dengan data kader Jumantik Warakas yang didaftarkan koordinator. Nomor ini ada di KTP atau Kartu Keluarga.",b:fd("aNik","NIK",{m:"numeric",x:16,e:"go",p:"16 digit angka"},'<span id="aCt">0 dari 16 digit</span>'),n:"nik",l:"Periksa NIK"},
+ {h:"Lengkapi data diri",p:"Pastikan data ini benar. Koordinator memakainya untuk menghubungi Anda.",b:'<div class="hn" id="aKo" hidden></div>'+fd("aNama","Nama lengkap",{a:"name",c:"words"})+fd("aAl","Alamat",{a:"street-address",c:"sentences",x:160,p:"Jalan dan nomor rumah"})+fd("aHp","Nomor HP",{t:"tel",m:"tel",a:"tel",x:15,p:"081234567890"})+'<div class="r2">'+fd("aRt","RT",{m:"numeric",x:2,e:"done",p:"mis. 3"})+rwField()+'</div>',n:"prof",l:"Lanjut"},
+ {h:"Buat akun login",p:"Email ini menjadi nama pengguna untuk masuk ke aplikasi.",b:fd("aEm","Email",{t:"email",m:"email",a:"email",c:"none",x:100,p:"nama@email.com"})+fd("aPw","Password",{t:"password",a:"new-password",c:"none",x:64,pw:1,p:"Buat password"})+'<ul class="rq" id="aRq"><li>Minimal 8 karakter</li><li>Ada huruf</li><li>Ada angka</li></ul>'+fd("aPw2","Ulangi password",{t:"password",a:"new-password",c:"none",x:64,e:"go"}),n:"akun",l:"Lanjut"},
+ {h:"Periksa data Anda",p:"Pastikan semua data sudah benar sebelum akun diaktifkan.",k:1,b:'<dl class="sm" id="aSm"></dl>',x:'<div class="lks"><button type="button" class="lk" data-n="ub1">Ubah data diri</button><button type="button" class="lk" data-n="ub2">Ubah email &amp; password</button></div>',n:"konfirm",l:"Aktifkan akun"},
  {h:"Akun sudah aktif",p:"Silakan masuk memakai email dan password yang baru dibuat.",i:CK,c:1,b:"",n:"done",l:"Kembali ke halaman login"}];
 A.innerHTML='<div class="ah"><button type="button" class="bk" id="aBk" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="#403fa8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Aktivasi akun</b><small id="aSt"></small></div><div class="pg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
  ST.map(function(s,i){return '<div class="as" data-s="'+i+'"><div class="sc'+(s.c?" ctr":"")+'">'+(s.i||"")+'<h2 tabindex="-1">'+s.h+'</h2><p class="lead'+(s.k?" keep":"")+'">'+s.p+'</p>'+s.b+'</div><div class="fo"><div class="er" role="alert"></div>'+(s.x||"")+'<button type="button" class="ab" data-n="'+s.n+'"><span class="sp"></span><span>'+s.l+'</span></button></div></div>'}).join("");
 A.insertAdjacentHTML("beforeend",TS);S=A.querySelectorAll(".as");P=A.querySelectorAll(".pg i");
 var TYPO={"gmial.com":"gmail.com","gmai.com":"gmail.com","gamil.com":"gmail.com","gmail.co":"gmail.com","gmail.con":"gmail.com","yahooo.com":"yahoo.com","yaho.com":"yahoo.com","hotmial.com":"hotmail.com"};
 function pwOk(p){return[p.length>=8,/[a-z]/i.test(p),/\d/.test(p)]}
+function pwOk(p){return[p.length>=8,/[a-z]/i.test(p),/\d/.test(p)]}
 var R={
  aNik:function(){var n=$("aNik").value.length;return n===16?"":n?"NIK harus 16 digit, baru terisi "+n+".":"NIK wajib diisi."},
  aNama:function(){return $("aNama").value.trim().length<3?"Nama lengkap wajib diisi.":""},
- aHp:function(){return/^(0|\+?62)8\d{7,11}$/.test($("aHp").value)?"":"Nomor HP tidak valid. Contoh: 081234567890."},
- aRt:function(){var n=Number($("aRt").value);return n>=1&&n<=99&&/^\d+$/.test($("aRt").value)?"":"RT harus angka 1-99."},aRw:function(){var v=Number($("aRw").value),w=D.wilayah||{};if(!/^\d+$/.test($("aRw").value)||v<1)return"Isi nomor RW.";if(w.rw_dari!=null&&(v<Number(w.rw_dari)||v>Number(w.rw_sampai)))return"RW berada di luar wilayah koordinator Anda.";return""},
  aAl:function(){return $("aAl").value.trim().length<5?"Alamat wajib diisi: jalan dan nomor rumah.":""},
+ aHp:function(){return/^(0|\+?62)8\d{7,11}$/.test($("aHp").value)?"":"Nomor HP tidak valid. Contoh: 081234567890."},
+ aRt:function(){var v=$("aRt").value,n=Number(v);return/^\d+$/.test(v)&&n>=1&&n<=99?"":"RT harus angka 1-99."},
+ aRw:function(){var v=$("aRw").value,n=Number(v),w=D.wilayah||{};if(!/^\d+$/.test(v)||n<1)return $("aRwSel").hidden?"RW belum tersedia dari data koordinator. Hubungi koordinator Anda.":"Pilih RW.";if(w.rw_dari!=null&&(n<Number(w.rw_dari)||n>Number(w.rw_sampai)))return"RW berada di luar wilayah koordinator Anda.";return""},
  aEm:function(){var e=$("aEm").value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))return"Format email belum benar. Contoh: nama@email.com.";var d=TYPO[e.split("@")[1].toLowerCase()];return d?"Maksud Anda "+e.split("@")[0]+"@"+d+"? Periksa penulisan email.":""},
  aPw:function(){return pwOk($("aPw").value).every(Boolean)?"":"Password belum memenuhi semua syarat di bawah."},
- aPw2:function(){return $("aPw2").value===$("aPw").value&&$("aPw2").value?"":"Password tidak sama."},
- aOtp:function(){return $("aOtp").value.length===6?"":"Masukkan 6 digit kode."}};
-var RS=[["aNik"],["aNama","aHp","aRt","aRw","aAl"],["aEm","aPw","aPw2"],["aOtp"]];
-function fe(id,m){var i=$(id);i.classList.toggle("bad",!!m);i.setAttribute("aria-invalid",m?"true":"false");$("e_"+id).textContent=m||""}
-function chk(ids){var f=null;ids.forEach(function(id){var m=R[id]();fe(id,m);if(m&&!f)f=id});if(f){$(f).focus();fit($(f))}return!f}
+ aPw2:function(){return $("aPw2").value===$("aPw").value&&$("aPw2").value?"":"Password tidak sama."}};
+var RS=[["aNik"],["aNama","aAl","aHp","aRt","aRw"],["aEm","aPw","aPw2"]];
+function fe(id,m){var i=$(id);i.classList.toggle("bad",!!m);i.setAttribute("aria-invalid",m?"true":"false");if(id==="aRw")$("aRwSel").classList.toggle("bad",!!m);$("e_"+id).textContent=m||""}
+function chk(ids){var f=null;ids.forEach(function(id){var m=R[id]();fe(id,m);if(m&&!f)f=id});if(f){var t=$(f);if(t.hidden&&f==="aRw")t=$("aRwSel");t.focus();fit(t)}return!f}
 function err(m){var e=S[cur].querySelector(".er");e.textContent=m||"";}
 function fit(el){var sc=S[cur].querySelector(".sc");if(!sc||!el)return;var t=el.closest(".fd")||el,r=t.getBoundingClientRect(),q=sc.getBoundingClientRect(),dy=0;if(r.bottom>q.bottom-12)dy=r.bottom-q.bottom+12;if(r.top-dy<q.top+8)dy=r.top-q.top-8;if(dy)sc.scrollTop+=dy}
 function go(i){hideT();cur=i;S.forEach(function(s,k){s.classList.toggle("on",k===i)});P.forEach(function(p,k){p.classList.toggle("on",i===4||k<=i)});$("aSt").textContent=i<4?"Langkah "+(i+1)+" dari 4":"";$("aBk").style.visibility=i===4?"hidden":"visible";err("");
  var sc=S[i].querySelector(".sc");sc.scrollTop=0;var f=S[i].querySelector("input");setTimeout(function(){(f||S[i].querySelector(".ab")).focus({preventScroll:true})},240)}
-function wipe(){A.querySelectorAll("input").forEach(function(x){x.value="";x.readOnly=false;x.type=x.id==="aPw"||x.id==="aPw2"?"password":x.type;fe(x.id,"")});A.querySelectorAll(".ip").forEach(function(p){p.classList.remove("ok")});$("aCt").textContent="0 dari 16 digit";rq();var e=A.querySelector("[data-eye]");e.textContent="Lihat"}
+// RW dikunci sesuai wilayah koordinator yang mendaftarkan NIK. Satu RW: terkunci. Beberapa RW: pilih dalam rentang itu saja.
+function setupRw(){var w=D.wilayah||{},i=$("aRw"),s=$("aRwSel"),p=$("p_aRw"),h=$("h_aRw"),ko=$("aKo"),list=[];
+ if(D.koordinator){ko.innerHTML="Koordinator wilayah: <b>"+esc(D.koordinator)+"</b>";ko.hidden=false}else{ko.innerHTML="";ko.hidden=true}
+ if(Array.isArray(w.rw))list=w.rw.map(Number).filter(function(n){return n>=1});
+ if(!list.length&&w.rw_dari!=null){for(var n=Number(w.rw_dari);n<=Number(w.rw_sampai);n++)list.push(n)}
+ s.innerHTML="";s.hidden=true;i.hidden=false;i.value="";p.classList.add("lc");h.textContent="Terkunci sesuai wilayah koordinator";
+ if(list.length===1){i.value=String(list[0]);h.textContent="Terkunci sesuai wilayah koordinator (RW "+list[0]+")."}
+ else if(list.length>1){s.innerHTML='<option value="">Pilih RW</option>'+list.map(function(n){return'<option value="'+n+'">RW '+n+'</option>'}).join("");s.hidden=false;i.hidden=true;p.classList.remove("lc");h.textContent="Pilih RW di dalam wilayah koordinator (RW "+list[0]+" sampai "+list[list.length-1]+")."}
+}
+function wipe(){A.querySelectorAll("input").forEach(function(x){x.value="";x.readOnly=x.id==="aRw";x.type=x.id==="aPw"||x.id==="aPw2"?"password":x.type;fe(x.id,"")});A.querySelectorAll(".ip").forEach(function(p){p.classList.remove("ok")});$("aCt").textContent="0 dari 16 digit";rq();var e=A.querySelector("[data-eye]");e.textContent="Lihat";D={};setupRw()}
 function rq(){var r=pwOk($("aPw").value);A.querySelectorAll("#aRq li").forEach(function(li,k){li.classList.toggle("y",r[k])})}
 function open(){D={};wipe();__sw(L,A);try{history.pushState({jwAct:1},"");hp=1}catch(_){}go(0)}
-function shut(fp){clearInterval(tm);hideT();var n=$("lem"),w=$("pw");__sw(A,L);var ok=D.done,nk=D.email;wipe();D={};if(ok)n.value=nk;if(hp&&!fp){skip=1;history.back()}hp=0;setTimeout(function(){try{scrollTo(0,0);(n.value?w:n).focus()}catch(_){}},270)}
+function shut(fp){hideT();var n=$("lem"),w=$("pw");__sw(A,L);var ok=D.done,nk=D.email;wipe();D={};if(ok)n.value=nk;if(hp&&!fp){skip=1;history.back()}hp=0;setTimeout(function(){try{scrollTo(0,0);(n.value?w:n).focus()}catch(_){}},270)}
 function run(btn,job){if(busy)return;busy=1;btn.disabled=true;btn.classList.add("ld");err("");
  job().catch(fail).then(function(){busy=0;btn.disabled=false;btn.classList.remove("ld")})}
-function mask(e){var a=e.split("@");return a[0].charAt(0)+"***@"+a[1]}
-function tick(){var b=$("aRs"),s=60;clearInterval(tm);b.disabled=true;b.textContent="Kirim ulang dalam "+s+" dtk";tm=setInterval(function(){s--;if(s<=0){clearInterval(tm);b.disabled=false;b.textContent="Kirim ulang kode"}else b.textContent="Kirim ulang dalam "+s+" dtk"},1e3)}
+function sumRow(k,v){return'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>'}
+function fillSum(){var p=D.profil||{},w=D.wilayah||{},n=D.nik||"";
+ $("aSm").innerHTML=sumRow("NIK",n.slice(0,4)+"********"+n.slice(-4))+sumRow("Nama lengkap",p.nama)+sumRow("Alamat",p.alamat)+sumRow("Nomor HP",p.hp)+sumRow("RT / RW","RT "+p.rt+" / RW "+p.rw+(w.kelurahan?" \u00b7 Kel. "+w.kelurahan:""))+(D.koordinator?sumRow("Koordinator",D.koordinator):"")+sumRow("Email",D.email)+sumRow("Password","\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022")}
 var V={
- nik:function(b){if(!chk(RS[0]))return;var n=$("aNik").value;run(b,function(){return api("/nik",{nik:n}).then(function(d){D.nik=n;if(d&&d.nama&&!$("aNama").value)$("aNama").value=d.nama;go(1)})})},
- prof:function(){if(!chk(RS[1]))return;D.profil={nama:$("aNama").value.trim(),hp:$("aHp").value,rt:$("aRt").value,rw:$("aRw").value,alamat:$("aAl").value.trim()};if(D.emailVerified)savePending();go(2)},
- akun:function(b){if(!chk(RS[2]))return;var e=$("aEm").value.trim(),p=$("aPw").value;run(b,function(){if(D.emailVerified)return api("/verifikasi",{nik:D.nik,email:D.email,kode:""}).then(function(){D.done=1;$("aPw").value=$("aPw2").value="";go(4)});return api("/mulai",{nik:D.nik,profil:D.profil,email:e,password:p}).then(function(r){D.email=e;if(r&&r.activated){D.done=1;D.email=e;$("aPw").value=$("aPw2").value="";go(4);return}$("aTo").textContent="Kami mengirim verifikasi ke "+mask(e)+". Masukkan kode 6 digit atau buka tautan verifikasi pada perangkat/browser ini.";$("aOtp").value="";fe("aOtp","");go(3);tick()})})},
- otp:function(b){if(!chk(RS[3]))return;var k=$("aOtp").value;run(b,function(){return api("/verifikasi",{nik:D.nik,email:D.email,kode:k}).then(function(){D.done=1;$("aPw").value=$("aPw2").value="";clearInterval(tm);go(4)})})},
- chg:function(){if(D.emailVerified){err("Email sudah diverifikasi. Perbaiki data profil atau hubungi koordinator.");return}clearInterval(tm);go(2)},done:function(){shut()}};
+ nik:function(b){if(!chk(RS[0]))return;var n=$("aNik").value;run(b,function(){return api("/nik",{nik:n}).then(function(d){D.nik=n;setupRw();go(1)})})},
+ prof:function(){if(!chk(RS[1]))return;D.profil={nama:$("aNama").value.trim(),alamat:$("aAl").value.trim(),hp:$("aHp").value,rt:String(Number($("aRt").value)),rw:$("aRw").value};go(2)},
+ akun:function(){if(!chk(RS[2]))return;D.email=$("aEm").value.trim();D.pw=$("aPw").value;fillSum();go(3)},
+ konfirm:function(b){if(!D.nik||!D.profil||!D.email||!D.pw){err("Data belum lengkap. Periksa kembali langkah sebelumnya.");return}
+  run(b,function(){return api("/aktifkan",{nik:D.nik,profil:D.profil,email:D.email,password:D.pw}).then(function(){D.done=1;D.pw="";$("aPw").value=$("aPw2").value="";go(4)})})},
+ ub1:function(){go(1)},ub2:function(){go(2)},done:function(){shut()}};
 A.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
  if(b.dataset.n)V[b.dataset.n](b);else if(b.classList.contains("tsx"))hideT();else if(b.hasAttribute("data-eye")){var i=$("aPw"),s=i.type==="password";i.type=$("aPw2").type=s?"text":"password";b.textContent=s?"Sembunyi":"Lihat";b.setAttribute("aria-label",s?"Sembunyikan password":"Tampilkan password")}});
-A.addEventListener("keydown",function(e){var t=e.target;if(e.key!=="Enter"||t.tagName!=="INPUT")return;e.preventDefault();var l=[].slice.call(S[cur].querySelectorAll("input")),i=l.indexOf(t);if(i<l.length-1)l[i+1].focus();else{var b=S[cur].querySelector(".ab");if(!b.disabled)b.click()}});
+A.addEventListener("keydown",function(e){var t=e.target;if(e.key!=="Enter"||t.tagName!=="INPUT")return;e.preventDefault();var l=[].slice.call(S[cur].querySelectorAll("input")).filter(function(x){return!x.readOnly&&!x.hidden}),i=l.indexOf(t);if(i<l.length-1)l[i+1].focus();else{var b=S[cur].querySelector(".ab");if(!b.disabled)b.click()}});
 A.addEventListener("input",function(e){var t=e.target,id=t.id;if(!id)return;
- if(id==="aNik"||id==="aOtp"||id==="aRt"||id==="aRw")t.value=t.value.replace(/\D/g,"");
- if(id==="aOtp")t.value=t.value.slice(0,6);
+ if(id==="aRwSel"){$("aRw").value=t.value;fe("aRw","");err("");return}
+ if(id==="aNik"||id==="aRt")t.value=t.value.replace(/\D/g,"");
  if(id==="aHp")t.value=t.value.replace(/[^\d+]/g,"").replace(/(?!^)\+/g,"");
  if(id==="aNik"){var n=t.value.length;$("aCt").textContent=n+" dari 16 digit";$("p_aNik").classList.toggle("ok",n===16)}
  if(id==="aPw"){rq();if($("aPw2").value)fe("aPw2",R.aPw2())}
- if(t.classList.contains("bad"))fe(id,"");err("");
- if(id==="aOtp"&&t.value.length===6&&!busy)S[cur].querySelector(".ab").click()});
-A.addEventListener("focusout",function(e){var t=e.target,id=t.id;if(!id||id==="aOtp"||!R[id]||!t.value)return;if(!A.contains(e.relatedTarget)||e.relatedTarget.tagName==="INPUT")fe(id,R[id]())});
+ if(t.classList.contains("bad"))fe(id,"");err("")});
+A.addEventListener("focusout",function(e){var t=e.target,id=t.id;if(!id||!R[id]||!t.value||t.readOnly)return;if(!A.contains(e.relatedTarget)||e.relatedTarget.tagName==="INPUT")fe(id,R[id]())});
 A.addEventListener("focusin",function(e){var t=e.target;if(t.tagName!=="INPUT")return;setTimeout(function(){fit(t)},120);setTimeout(function(){fit(t)},380)});
 if(window.visualViewport)visualViewport.addEventListener("resize",function(){var a=document.activeElement;if(!A.hidden&&A.contains(a)&&a.tagName==="INPUT")setTimeout(function(){fit(a)},60)});
-$("aBk").addEventListener("click",function(){if(cur===0)shut();else{clearInterval(tm);go(cur-1)}});
-$("aRs").addEventListener("click",function(){var b=this;if(busy)return;busy=1;err("");api("/kirim-ulang",{nik:D.nik,email:D.email}).then(tick).catch(function(x){err(x.message)}).then(function(){busy=0})});
-addEventListener("popstate",function(){if(skip){skip=0;return}if(A.hidden)return;hp=0;if(cur>0&&cur<4){try{history.pushState({jwAct:1},"");hp=1}catch(_){}clearInterval(tm);go(cur-1)}else shut(1)});
+$("aBk").addEventListener("click",function(){if(cur===0)shut();else go(cur-1)});
+addEventListener("popstate",function(){if(skip){skip=0;return}if(A.hidden)return;hp=0;if(cur>0&&cur<4){try{history.pushState({jwAct:1},"");hp=1}catch(_){}go(cur-1)}else shut(1)});
 $("goAct").addEventListener("click",open);
 })();</script>
 
