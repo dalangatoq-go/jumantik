@@ -1,6 +1,6 @@
 /* Lapisan perekaman data Jumantik Warakas (tanpa tampilan): log append-only berantai hash, antrean kirim, GPS, indikator perilaku. */
 (function(){"use strict";
-var K={log:"jw_log_v1",syn:"jw_synced_v1",dev:"jw_dev_v1",arc:"jw_arsip_v1",off:"jw_srvoff_v1"};
+var K={log:"jw_log_v1",syn:"jw_synced_v1",dev:"jw_dev_v1",arc:"jw_arsip_v1",off:"jw_srvoff_v1",try:"jw_synctry_v1",bad:"jw_syncbad_v1"};
 function rd(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var dev;try{dev=localStorage.getItem(K.dev)}catch(e){}
@@ -13,23 +13,47 @@ function mk(L,ev,d,w,p){var l=L[L.length-1]||{};return{s:(l.s||0)+1,t:w,m:Math.r
 function log(ev,d){var L=rd(K.log,[]),w=Date.now(),p=performance.now(),gap=(p-lp)-(w-lw);
  if(gap>120000){clk++;L.push(mk(L,"clock_back",{sec:Math.round(gap/1000)},w,p))}
  lw=w;lp=p;L.push(mk(L,ev,d,w,p));if(L.length>1500)L=L.slice(-1500);wr(K.log,L);return L[L.length-1]}
+/* ---- Sinkronisasi (rev. 1.8.3): sesi dicek lokal dulu, jeda bertingkat saat gagal, penunjuk maju mengikuti last_seq server ---- */
+var fails=0,tmr=0,tries=rd(K.try,{}),MAXTRY=5;
+function jeda(){var b=Math.min(600000,2000*Math.pow(2,Math.min(fails,9)));return Math.round(b*(0.75+Math.random()*0.5))}
+function again(ms){clearTimeout(tmr);tmr=setTimeout(sync,ms)}
+function authErr(e){var st=+(e&&e.status)||0,c=String(e&&e.code||"");return st===401||st===403||c==="42501"||c==="28000"||c==="PGRST301"||c==="PGRST303"}
 function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;
  if(!C)return;
- var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy}).slice(0,500);if(!it.length)return;busy=1;
+ var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy}).slice(0,500);if(!it.length)return;
  var send;
  if(C.BACKEND_MODE==="supabase"&&window.JW_SUPABASE_READY){
-  send=window.JW_SUPABASE_READY.then(function(sb){return sb.rpc("sync_log",{p_dev:dev,p_items:it})}).then(function(r){if(r.error)throw r.error;return r.data});
+  busy=1;
+  send=window.JW_SUPABASE_READY.then(function(sb){
+   /* tanpa sesi login: JANGAN menembak server (sebelumnya 401 tiap 0,9 detik); lanjut otomatis saat login/online/ada catatan baru */
+   return sb.auth.getSession().then(function(q){
+    if(!(q&&q.data&&q.data.session)){var n=new Error("tanpa-sesi");n.tanpaSesi=1;throw n}
+    return sb.rpc("sync_log",{p_dev:dev,p_items:it}).then(function(r){if(r.error){r.error.status=r.status;throw r.error}return r.data})})});
  }else if(C.BACKEND_MODE==="rest"&&C.API_BASE_URL){
-  send=fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})}).then(function(r){if(!r.ok)throw 0;return r.json().catch(function(){return{}})});
- }else{busy=0;return}
+  busy=1;
+  send=fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})}).then(function(r){if(!r.ok){var e=new Error("http");e.status=r.status;throw e}return r.json().catch(function(){return{}})});
+ }else return;
+ var maju=false,stop=false;
  send.then(function(j){
-  var accepted=Number(j&&j.diterima||0),duplicates=Number(j&&j.duplikat||0),failed=Number(j&&j.galat||0),skipped=Number(j&&j.dilewati||0);
-  // Advance only when every submitted event is confirmed accepted or already processed.
-  // Any failed/skipped event remains queued and will be retried in the next batch.
-  if(failed===0&&skipped===0&&accepted+duplicates===it.length){wr(K.syn,it[it.length-1].s);try{dispatchEvent(new Event("jw-sync"))}catch(e){}}
+  var ok=Number(j&&j.diterima||0),dup=Number(j&&j.duplikat||0),gal=Number(j&&j.galat||0),lew=Number(j&&j.dilewati||0);
+  var last=Number(j&&(j.last_seq||j.terakhir)||0),to=sy;
+  if(gal===0&&lew===0&&ok+dup===it.length)to=it[it.length-1].s;       /* semua beres */
+  else if(last>to)to=last;                                              /* server menjamin seq <= last sudah diproses/dilewati secara sah */
+  if(gal>0){                                                            /* ada event rusak: coba terbatas lalu karantina agar antrean tidak macet */
+   var head=it.filter(function(e){return e.s>to})[0];
+   if(head){var k=String(head.s);tries[k]=(tries[k]||0)+1;
+    if(tries[k]>=MAXTRY){var q=rd(K.bad,[]);q.push({s:head.s,ev:head.ev,t:head.t,at:Date.now()});wr(K.bad,q.slice(-50));delete tries[k];to=head.s}
+    wr(K.try,tries)}}
+  if(to>sy){wr(K.syn,to);maju=true;fails=0;try{dispatchEvent(new Event("jw-sync"))}catch(e){}}
   if(j&&j.now){off=j.now-Date.now();wr(K.off,off)}
-})
- .catch(function(){}).then(function(){busy=0;var more=rd(K.log,[]).some(function(e){return e.s>+rd(K.syn,0)});if(more&&navigator.onLine)setTimeout(sync,900)})}
+  if(!maju)fails++;                                                     /* tidak ada kemajuan = perlakukan sebagai gagal (jeda bertingkat) */
+ })
+ .catch(function(e){
+  if(e&&e.tanpaSesi){stop=true;return}                                  /* berhenti diam-diam, tanpa timer */
+  fails+=authErr(e)?3:1})
+ .then(function(){busy=0;if(stop||!navigator.onLine)return;
+  var more=rd(K.log,[]).some(function(e){return e.s>+rd(K.syn,0)});
+  if(more)again(fails?jeda():900)})}
 
 function rec(ev,d){var e=log(ev,d);sync();return e}
 function gps(){return new Promise(function(ok){if(!navigator.geolocation)return ok({err:"na"});var dn=0,t=setTimeout(function(){if(!dn){dn=1;ok({err:"timeout"})}},9000);

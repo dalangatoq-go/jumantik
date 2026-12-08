@@ -2,10 +2,11 @@
    Semua berkas milik sendiri diambil dari jaringan lebih dulu; cache menjadi cadangan saat offline/sinyal lemah.
    Naikkan nama CACHE saat perubahan shell perlu mengganti cache lama secara bersih. */
 try{importScripts("/jw-alarm-sw.js")}catch(_){} /* alarm kegiatan: harus sebelum handler push di bawah */
-const CACHE="jw-cache-social-v13";
+const CACHE="jw-cache-social-v14";
 const CORE=["/","/index.html","/offline.html","/manifest.webmanifest","/pwa.css","/pwa.js","/config.js","/jw-core.js","/jw-photo.js","/jw-install.js","/jw-tasks.js","/jw-social-feed.js","/jw-alarm.js","/jw-alarm-sw.js","/jw-push.js","/jw-assignments.js",
  "/icons/icon-192.png","/icons/maskable-192.png","/icons/favicon-32.png","/icons/icon-512.png","/icons/maskable-512.png","/icons/apple-touch-icon.png","/icons/badge-96.png","/icons/favicon-48.png","/icons/monochrome-512.png"];
 const LIB="jw-lib-v1"; /* pustaka pihak ketiga yang versinya dikunci (esm.sh), cache-first */
+const RESCUE=new Map(); /* clientId -> {n,t0,done}: hitungan 401 sync_log per klien */
 const WAIT=4000; /* jaringan lambat lebih dari 4 detik: pakai cadangan cache agar kader tidak menunggu */
 
 self.addEventListener("install",e=>{
@@ -34,6 +35,19 @@ function netFirst(req,key,nav){
 
 self.addEventListener("fetch",e=>{
   const req=e.request,url=new URL(req.url);
+  /* Pemulihan v1.8.3: halaman lama yang terjebak loop sync_log (401 berulang) dimuat ulang sekali agar memakai kode baru.
+     Hanya klien yang terbukti menembak 401 >= 6 kali dalam 30 detik; maksimal sekali per 10 menit per klien. Halaman lama tidak perlu mendengarkan pesan apa pun. */
+  if(req.method==="POST"&&/\/rest\/v1\/rpc\/sync_log$/.test(url.pathname)){
+    e.respondWith(fetch(req).then(r=>{
+      if(r.status!==401||!e.clientId)return r;
+      const now=Date.now(),s=RESCUE.get(e.clientId)||{n:0,t0:now,done:0};
+      if(now-s.t0>30000){s.n=0;s.t0=now}
+      s.n++;RESCUE.set(e.clientId,s);
+      if(s.n<6||now-s.done<600000)return r;
+      s.done=now;s.n=0;
+      return self.clients.get(e.clientId).then(c=>c&&c.navigate(c.url)).catch(()=>{}).then(()=>r)}));
+    return;
+  }
   if(req.method==="GET"&&url.origin==="https://esm.sh"){
     e.respondWith(caches.open(LIB).then(c=>c.match(req).then(h=>h||fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r}))));
     return;
