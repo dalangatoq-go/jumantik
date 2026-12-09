@@ -150,6 +150,30 @@
       if (error) fail(error, 'Laporan tidak dapat dikirim.');
       return true;
     },
+    async listInboxNotifications(limit = 60) {
+      const sb = await client();
+      const { data, error } = await sb.rpc('inbox_saya', { p_batas: Math.min(100, Math.max(1, Number(limit) || 60)), p_sebelum: null });
+      if (error) fail(error, 'Pembaruan gagal dimuat.');
+      return data && Array.isArray(data.item) ? data.item : [];
+    },
+    async inboxUnreadCount() {
+      const sb = await client();
+      const { data, error } = await sb.rpc('inbox_hitung');
+      if (error) fail(error, 'Jumlah notifikasi gagal dimuat.');
+      return Number(data && data.belum || 0);
+    },
+    async markInboxRead(id) {
+      const sb = await client();
+      const { error } = await sb.rpc('inbox_baca', { p_id: id, p_kunci: null });
+      if (error) fail(error, 'Notifikasi tidak dapat diperbarui.');
+      return true;
+    },
+    async markAllInboxRead() {
+      const sb = await client();
+      const { error } = await sb.rpc('inbox_baca_semua');
+      if (error) fail(error, 'Notifikasi tidak dapat diperbarui.');
+      return true;
+    },
     async listNotifications() {
       const sb = await client();
       const { data, error } = await sb.from('feed_notifications').select('id,actor_id,post_id,comment_id,kind,created_at,read_at').order('created_at', { ascending: false }).limit(40);
@@ -157,10 +181,7 @@
       return data || [];
     },
     async unreadCount() {
-      const sb = await client();
-      const { count, error } = await sb.from('feed_notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
-      if (error) fail(error, 'Jumlah notifikasi gagal dimuat.');
-      return Number(count || 0);
+      return this.inboxUnreadCount();
     },
     async markNotificationRead(id) {
       const sb = await client();
@@ -185,6 +206,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_reactions' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_shares' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_notifications', filter: 'recipient_id=eq.' + uid() }, () => this.updateBadge())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: 'user_id=eq.' + uid() }, () => this.updateBadge())
           .subscribe();
         this.updateBadge();
       }).catch(e => console.warn('Realtime feed belum tersedia', e));
