@@ -1793,7 +1793,7 @@ $("#sh").addEventListener("click",e=>{const b=e.target.closest("[data-pfavatar]"
 
 let curV=null;const pos={};
 const PAGE_TITLE={tugas:"Tugas",obrolan:"Obrolan",bantuan:"Bantuan",profil:"Profil"};
-function pageHeader(k){window.__pgk=k;const t=PAGE_TITLE[k]||"";$("#apph header").hidden=!!t;const sub=(k==="tugas"&&document.body.classList.contains("tg-sub"))||/^#\/\w+\/./.test(location.hash);$("#pgh").hidden=!t||k==="profil"||sub;$("#pghTitle").textContent=t}
+function pageHeader(k){window.__pgk=k;const tv=(document.querySelector("#v-tugas")||{dataset:{}}).dataset.v,on=k==="tugas"&&!!tv;document.body.classList.toggle("tg-sub",on&&tv!=="hub");document.body.classList.toggle("tg-quiz-active",on&&tv==="wiz");const t=PAGE_TITLE[k]||"";$("#apph header").hidden=!!t;const sub=(k==="tugas"&&document.body.classList.contains("tg-sub"))||/^#\/\w+\/./.test(location.hash);$("#pgh").hidden=!t||k==="profil"||sub;$("#pghTitle").textContent=t}
 /* ===== Tab Tugas: Formulir Pemantauan Jentik ===== */
 const Tugas=(()=>{
 const storageKey=uid=>"jw_tugas_v2_"+(uid||"unbound"),pad=n=>String(n).padStart(2,"0"),today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -1920,7 +1920,7 @@ window.addEventListener("message",function(e){
   Promise.resolve().then(function(){return saveSourceReport(e.data.record,frame)}).finally(function(){frame.jwSaving=false}).then(function(r){S.v="hub";S.f=null;S.q="nama";S.err="";persist();frame.contentWindow.postMessage({type:"JW_SOURCE_SAVE_RESULT",ok:true,record:{...r,foto:(r.foto||[]).length}},location.origin);toast("Laporan tersimpan di perangkat dan masuk antrean sinkronisasi.");},function(err){frame.contentWindow.postMessage({type:"JW_SOURCE_SAVE_RESULT",ok:false,error:err&&err.message||"Gagal menyimpan laporan. Sesi tetap dipertahankan."},location.origin)});
  }
 });
-function render(){const el=$("#v-tugas");if(!el)return;if(!loaded)load();const fr=S.fresh,keep=window.KBX?KBX.open():false;S.fresh=0;el.innerHTML=`<div class="tg">${view(fr)}</div>`;if(!persist()){const e=el.querySelector('.tg');if(e){const w=document.createElement('div');w.className='tg-err';w.setAttribute('role','alert');w.textContent=S.err;e.prepend(w)}}document.body.classList.toggle("tg-sub",S.v!=="hub");document.body.classList.toggle("tg-quiz-active",S.v==="wiz");if(window.__pgk==="tugas")pageHeader("tugas");
+function render(){const el=$("#v-tugas");if(!el)return;if(!loaded)load();const fr=S.fresh,keep=window.KBX?KBX.open():false;S.fresh=0;el.innerHTML=`<div class="tg">${view(fr)}</div>`;if(!persist()){const e=el.querySelector('.tg');if(e){const w=document.createElement('div');w.className='tg-err';w.setAttribute('role','alert');w.textContent=S.err;e.prepend(w)}}el.dataset.v=S.v;if(window.__pgk)pageHeader(window.__pgk);
 if(S.v==="wiz"){const p=$("#v-tugas .tq-pn");if(p){const i=p.querySelector("input,textarea");if(i&&(keep||S.q==="nama")){i.focus({preventScroll:true});try{if(i.setSelectionRange)i.setSelectionRange(i.value.length,i.value.length)}catch(_){}}}}}
 const taskNav=[];let taskSkipPop=false;
 const taskSnapshot=()=>({v:S.v,f:S.f?JSON.parse(JSON.stringify(S.f)):null,q:S.q,ret:S.ret,err:S.err,lf:S.lf});
