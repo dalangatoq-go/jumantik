@@ -384,7 +384,7 @@ function derive(f){
 }
 function flow(f){
   const p=f.st==='periksa',k=['nama','alamat','data','st'];
-  if(p){k.push('demam','m3','in','out');if(f.pos===true||f.fq)k.push('foto');k.push('total');if(f.pos===true)k.push('posCount');k.push('aksi')}
+  if(p){k.push('demam','m3','in','out');if((f.pos===true||f.fq)&&!(f.fotoPop&&f.foto))k.push('foto');k.push('total');if(f.pos===true)k.push('posCount');k.push('aksi')}
   k.push('ket','ring');return k;
 }
 const int=v=>/^\d+$/.test(String(v))?+v:NaN;
@@ -637,7 +637,8 @@ $('#stage').addEventListener('click',async e=>{
       advanceLater(1000);break;}
     case 'wk':{
       const wasPositive=f.pos===true,n=b.dataset.n,v=b.dataset.v;f.chk[n]=v;derive(f);wkSync();
-      if(!wasPositive&&f.pos===true)toast('Ada jentik terdeteksi. Foto bukti akan diminta pada langkah berikutnya.');
+      if(v==='jentik'&&!f.foto)photoPop();
+      if(wasPositive&&!f.pos&&f.fotoPop){f.foto=null;f.fotoAt=0;f.fotoPop=false}
       const row=[...document.querySelectorAll('.wk')].find(x=>x.dataset.n===n);if(row){row.classList.remove('pulse');void row.offsetWidth;row.classList.add('pulse')}
       if(v==='jentik'){mascot('B_09',`Ada jentik di ${n}! Nanti kita foto dan hitung.`);sfx.warn();buzz([20,30,20])}
       else{mascot(R(ST[k].pose),wkSay());sfx.tap();buzz(8)}
@@ -677,10 +678,10 @@ $('#stage').addEventListener('input',e=>{
   else S.f[k]=t.value;
   setErr('');refreshCTA();scheduleDraft();
 });
-$('#stage').addEventListener('change',e=>{
-  if(e.target.id!=='file'||!e.target.files[0])return;
-  const input=e.target,file=input.files[0];
-  const fail=m=>{input.value='';setErr(m);toast(m)};
+function onPhoto(e){
+  if(!['file','popFile'].includes(e.target.id)||!e.target.files[0])return;
+  const input=e.target,file=input.files[0],pop=input.id==='popFile';
+  const fail=m=>{input.value='';setErr(m);toast(m);const p=$('#popErr');if(p)p.textContent=m};
   setErr('');
   if(Math.abs(Date.now()-file.lastModified)>180000)return fail('Foto harus diambil langsung dari kamera, bukan dari galeri.');
   const url=URL.createObjectURL(file),im=new Image();
@@ -690,11 +691,22 @@ $('#stage').addEventListener('change',e=>{
     const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
     const d=x.getImageData(0,0,c.width,c.height).data;let sum=0,n=0;for(let i=0;i<d.length;i+=160){sum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;n++}
     if(sum/n<22)return fail('Foto terlalu gelap. Ambil ulang di tempat lebih terang.');
-    S.f.foto=c.toDataURL('image/jpeg',.8);S.f.fotoAt=Date.now();
-    draftSave().then(()=>{render();mascot('B_02','Foto tersimpan di sesi perangkat.');sfx.ok();buzz(20)});
+    S.f.foto=c.toDataURL('image/jpeg',.8);S.f.fotoAt=Date.now();input.value='';if(pop){S.f.fotoPop=true;photoPop()}
+    draftSave().then(()=>{if(!pop)render();mascot('B_02','Foto tersimpan di sesi perangkat.');sfx.ok();buzz(20)});
   }catch(err){console.error(err);fail('Foto gagal diproses. Coba ambil ulang.')}};
   im.src=url;
-});
+}
+$('#stage').addEventListener('change',onPhoto);
+/* Pop-up foto: muncul langsung saat jentik dicentang. */
+const popIn=document.createElement('input');popIn.type='file';popIn.accept='image/*';popIn.id='popFile';popIn.hidden=true;popIn.setAttribute('capture','environment');popIn.addEventListener('change',onPhoto);document.body.appendChild(popIn);
+function closePop(){const o=$('#fotoPop');if(o)o.remove()}
+function photoPop(){
+  closePop();const has=!!S.f.foto,o=document.createElement('div');o.id='fotoPop';
+  o.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Foto bukti jentik" style="background:#fff;color:#141425;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center"><h2 style="margin:0 0 8px;font-size:20px">${has?'Foto tersimpan':'Ambil gambar sekarang'}</h2>${has?`<img src="${S.f.foto}" alt="Foto bukti" style="width:100%;max-height:40vh;object-fit:contain;border-radius:10px">`:'<p style="margin:0 0 8px">Foto kontainer yang ada jentiknya. Jangan foto wajah orang.</p>'}<div id="popErr" role="alert" style="color:#a31f1f;font-weight:700;margin:6px 0"></div><button type="button" class="cb go" data-p="${has?'ok':'shot'}" style="width:100%;min-height:52px">${has?'Lanjut':'📸 Buka kamera'}</button><button type="button" class="cb ghost" data-p="${has?'shot':'ok'}" style="width:100%;min-height:48px;margin-top:8px">${has?'Ganti foto':'Nanti saja'}</button></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;b.dataset.p==='shot'?popIn.click():closePop()});
+  document.body.appendChild(o);
+}
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();
   if(e.key==='Enter'&&tag!=='textarea'&&tag!=='button'){const c=$('#cta');if(c&&!c.disabled){e.preventDefault();c.click()}}
