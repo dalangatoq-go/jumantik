@@ -3211,6 +3211,27 @@ nav .bdg{background:var(--jw-mint);color:var(--jw-ink);border:2px solid var(--jw
 #wl .wb{border-left:4px solid var(--jw-mint)}
 
 </style>
+<style id="header-sticky-fix">
+/* Header tetap menempel saat scroll.
+   Akar masalah: html DAN body sama-sama punya overflow ≠ visible, sehingga body menjadi
+   kontainer scroll sendiri (tinggi auto, tidak pernah menggulir) dan semua position:sticky
+   kehilangan acuan viewport. Solusi: hanya html yang memegang overflow (menjalar ke viewport);
+   body tidak membuat scroll container. */
+html{overflow-x:hidden!important;overflow-y:auto!important}
+body{overflow:visible!important}
+@supports (overflow:clip){body{overflow-x:clip!important}}
+body.sh-open,body.user-profile-open,body.tg-quiz-active{overflow:hidden!important}
+html:has(body.sh-open),html:has(body.user-profile-open),html:has(body.tg-quiz-active){overflow:hidden!important}
+
+/* Header judul tab (Tugas, Obrolan, Bantuan) menempel di atas */
+#pgh:not([hidden]){position:sticky!important;top:0!important;z-index:30!important}
+
+/* Header Beranda: baris logo + lonceng + menu tetap terlihat, lengkungan bawah ikut tergulir */
+.app>header{position:sticky!important;top:calc(var(--u)*-64)!important;z-index:30!important}
+#pin{z-index:1}
+.ob-top{top:var(--pgh-h,64px)}
+</style>
+
 
 <script id="jw-native-ux-layer">
 /* JUMANTIK NATIVE UX LAYER — progressive enhancement; existing business logic stays intact. */
