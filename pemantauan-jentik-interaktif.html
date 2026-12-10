@@ -664,7 +664,7 @@ $('#stage').addEventListener('click',async e=>{
     case 'qn':setNum(k,b.dataset.v);break;
     case 'sugg':f.alamat=b.dataset.v;$('#txt').value=f.alamat;sfx.tap();refreshCTA();break;
     case 'qk':{const t=$('#txt');f.ket=(f.ket.trim()?f.ket.trim()+'. ':'')+b.dataset.v;t.value=f.ket;sfx.tap();refreshCTA();break;}
-    case 'shot':$('#file').click();break;
+    case 'shot':openShot(false);break;
     case 'delshot':f.foto=null;f.fotoAt=0;render();break;
     case 'again':S.f=fresh();S.ret=false;draftClear().finally(()=>go('nama'));break;
     case 'copy':toast(await copyText(summaryText(S.last))?'Ringkasan tersalin ✓':'Gagal menyalin');break;
@@ -678,25 +678,73 @@ $('#stage').addEventListener('input',e=>{
   else S.f[k]=t.value;
   setErr('');refreshCTA();scheduleDraft();
 });
+function photoDone(data,pop){
+  S.f.foto=data;S.f.fotoAt=Date.now();if(pop){S.f.fotoPop=true;photoPop()}
+  draftSave().then(()=>{if(!pop)render();mascot('B_02','Foto tersimpan di sesi perangkat.');sfx.ok();buzz(20)});
+}
 function onPhoto(e){
   if(!['file','popFile'].includes(e.target.id)||!e.target.files[0])return;
   const input=e.target,file=input.files[0],pop=input.id==='popFile';
   const fail=m=>{input.value='';setErr(m);toast(m);const p=$('#popErr');if(p)p.textContent=m};
   setErr('');
-  if(Math.abs(Date.now()-file.lastModified)>180000)return fail('Foto harus diambil langsung dari kamera, bukan dari galeri.');
   const url=URL.createObjectURL(file),im=new Image();
   im.onerror=()=>{URL.revokeObjectURL(url);fail('Foto tidak terbaca. Coba ambil ulang dengan format JPG.')};
   im.onload=()=>{URL.revokeObjectURL(url);try{
     const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
     const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
-    const d=x.getImageData(0,0,c.width,c.height).data;let sum=0,n=0;for(let i=0;i<d.length;i+=160){sum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;n++}
-    if(sum/n<22)return fail('Foto terlalu gelap. Ambil ulang di tempat lebih terang.');
-    S.f.foto=c.toDataURL('image/jpeg',.8);S.f.fotoAt=Date.now();input.value='';if(pop){S.f.fotoPop=true;photoPop()}
-    draftSave().then(()=>{if(!pop)render();mascot('B_02','Foto tersimpan di sesi perangkat.');sfx.ok();buzz(20)});
+    input.value='';photoDone(c.toDataURL('image/jpeg',.8),pop);
   }catch(err){console.error(err);fail('Foto gagal diproses. Coba ambil ulang.')}};
   im.src=url;
 }
 $('#stage').addEventListener('change',onPhoto);
+/* Kamera dalam aplikasi: jepret langsung tersimpan. Ikon flash muncul bila ruangan gelap dan HP mendukung flash.
+   Kamera tidak bisa dibuka (izin ditolak, iframe tanpa izin kamera, browser lama): tombol "Kamera HP" memakai kamera bawaan. */
+let camStream=null,camTimer=0;
+function camClose(){clearInterval(camTimer);if(camStream){camStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});camStream=null}const o=$('#camBox');if(o)o.remove()}
+function nativeShot(pop){(pop?popIn:$('#file')).click()}
+function openShot(pop){
+  if(!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return nativeShot(pop);
+  camClose();
+  const o=document.createElement('div');o.id='camBox';
+  const bs='position:absolute;border:0;color:#fff;background:rgba(0,0,0,.55);font-weight:900;';
+  o.style.cssText='position:fixed;inset:0;z-index:80;background:#000';
+  o.innerHTML=`<video playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+<button type="button" data-c="x" aria-label="Tutup kamera" style="${bs}top:calc(14px + env(safe-area-inset-top,0px));left:14px;width:52px;height:52px;border-radius:50%;font-size:22px">✕</button>
+<button type="button" data-c="fl" aria-label="Flash" aria-pressed="false" style="${bs}display:none;place-items:center;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:60px;height:60px;border-radius:50%"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
+<div id="camMsg" role="status" style="position:absolute;left:12px;right:12px;top:calc(84px + env(safe-area-inset-top,0px));text-align:center;color:#fff;font-weight:800;font-size:17px;text-shadow:0 1px 4px #000"></div>
+<button type="button" data-c="snap" aria-label="Ambil foto" style="position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:84px;height:84px;border-radius:50%;border:6px solid #fff;background:#e5322d"></button>
+<button type="button" data-c="nat" style="${bs}bottom:calc(46px + env(safe-area-inset-bottom,0px));right:14px;padding:12px 14px;border-radius:14px;font-size:14px">Kamera HP</button>`;
+  const v=o.querySelector('video'),msg=o.querySelector('#camMsg'),fl=o.querySelector('[data-c=fl]');
+  let torchOn=false;
+  const track=()=>camStream&&camStream.getVideoTracks()[0];
+  const canTorch=()=>{try{const t=track();return !!(t&&t.getCapabilities&&t.getCapabilities().torch)}catch(_){return false}};
+  const setTorch=async on=>{try{await track().applyConstraints({advanced:[{torch:on}]});torchOn=on;fl.setAttribute('aria-pressed',on);fl.style.background=on?'#ffd23f':'rgba(0,0,0,.55)';fl.style.color=on?'#000':'#fff'}catch(_){msg.textContent='Flash tidak bisa dinyalakan di HP ini.'}};
+  const cv=document.createElement('canvas');cv.width=32;cv.height=24;const cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!v.videoWidth)return;try{
+    cx.drawImage(v,0,0,32,24);const d=cx.getImageData(0,0,32,24).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;
+    const dark=sum/(d.length/4)<55;
+    if(dark&&!torchOn){if(canTorch()){fl.style.display='grid';msg.textContent='Ruangan gelap. Ketuk ikon flash.'}else msg.textContent='Ruangan gelap. Cari tempat lebih terang.'}
+    else if(!torchOn)msg.textContent='';
+  }catch(_){}};
+  const shoot=()=>{
+    if(!v.videoWidth)return;
+    const m=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*m);c.height=Math.round(v.videoHeight*m);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    const data=c.toDataURL('image/jpeg',.8);camClose();photoDone(data,pop);
+  };
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+    if(c==='x')camClose();else if(c==='nat'){camClose();nativeShot(pop)}else if(c==='fl')setTorch(!torchOn);else if(c==='snap')shoot()});
+  document.body.appendChild(o);
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false}).then(st=>{
+    if(!$('#camBox')){st.getTracks().forEach(t=>t.stop());return}
+    camStream=st;v.srcObject=st;v.play().catch(()=>{});camTimer=setInterval(tick,600);
+  }).catch(err=>{
+    if(!$('#camBox'))return;
+    msg.textContent=(err&&err.name==='NotAllowedError'?'Izin kamera belum diberikan. ':'Kamera tidak bisa dibuka. ')+'Ketuk "Kamera HP".';
+    const n=o.querySelector('[data-c=nat]');n.style.background='#12a15f';n.style.fontSize='18px';n.style.padding='16px 20px';
+  });
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)camClose()});
 /* Pop-up foto: muncul langsung saat jentik dicentang. */
 const popIn=document.createElement('input');popIn.type='file';popIn.accept='image/*';popIn.id='popFile';popIn.hidden=true;popIn.setAttribute('capture','environment');popIn.addEventListener('change',onPhoto);document.body.appendChild(popIn);
 function closePop(){const o=$('#fotoPop');if(o)o.remove()}
@@ -704,7 +752,7 @@ function photoPop(){
   closePop();const has=!!S.f.foto,o=document.createElement('div');o.id='fotoPop';
   o.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
   o.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Foto bukti jentik" style="background:#fff;color:#141425;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center"><h2 style="margin:0 0 8px;font-size:20px">${has?'Foto tersimpan':'Ambil gambar sekarang'}</h2>${has?`<img src="${S.f.foto}" alt="Foto bukti" style="width:100%;max-height:40vh;object-fit:contain;border-radius:10px">`:'<p style="margin:0 0 8px">Foto kontainer yang ada jentiknya. Jangan foto wajah orang.</p>'}<div id="popErr" role="alert" style="color:#a31f1f;font-weight:700;margin:6px 0"></div><button type="button" class="cb go" data-p="${has?'ok':'shot'}" style="width:100%;min-height:52px">${has?'Lanjut':'📸 Buka kamera'}</button><button type="button" class="cb ghost" data-p="${has?'shot':'ok'}" style="width:100%;min-height:48px;margin-top:8px">${has?'Ganti foto':'Nanti saja'}</button></div>`;
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;b.dataset.p==='shot'?popIn.click():closePop()});
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;b.dataset.p==='shot'?openShot(true):closePop()});
   document.body.appendChild(o);
 }
 document.addEventListener('keydown',e=>{
