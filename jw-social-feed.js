@@ -52,6 +52,7 @@
     if (up.error) fail(up.error, 'Foto gagal diunggah.');
     return [path];
   };
+  let refreshTimer = 0, refreshInFlight = false, refreshPending = false, channelRetry = 0, channelRetryTimer = 0, stopped = false;
   const api = {
     async listPosts({ cursor = 0 } = {}) {
       const sb = await client();
@@ -197,32 +198,49 @@
     },
     channel: null,
     start() {
-      if (this.channel || !w.JW_SUPABASE_READY) return;
+      stopped = false;
+      if (this.channel || channelRetryTimer || !w.JW_SUPABASE_READY || !uid()) return;
       w.JW_SUPABASE_READY.then(sb => {
-        if (this.channel || !uid()) return;
-        this.channel = sb.channel('jw-social-feed-' + uid())
+        if (stopped || this.channel || !uid()) return;
+        const ch = sb.channel('jw-social-feed-' + uid())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_posts' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_comments' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_reactions' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_shares' }, () => this.refresh())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_notifications', filter: 'recipient_id=eq.' + uid() }, () => this.updateBadge())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: 'user_id=eq.' + uid() }, () => this.updateBadge())
-          .subscribe();
-        this.updateBadge();
-      }).catch(e => console.warn('Realtime feed belum tersedia', e));
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: 'user_id=eq.' + uid() }, () => this.updateBadge());
+        this.channel = ch.subscribe(status => {
+          if (status === 'SUBSCRIBED') { channelRetry = 0; this.updateBadge(); }
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (this.channel === ch) this.channel = null;
+            if (!stopped && !channelRetryTimer) {
+              const delay = Math.min(60000, 2000 * Math.pow(2, Math.min(channelRetry++, 5)));
+              channelRetryTimer = setTimeout(() => { channelRetryTimer = 0; this.start(); }, delay);
+            }
+          }
+        });
+      }).catch(e => { console.warn('Realtime feed belum tersedia', e); if (!stopped && !channelRetryTimer) { channelRetryTimer = setTimeout(() => { channelRetryTimer = 0; this.start(); }, Math.min(60000, 3000 * Math.pow(2, Math.min(channelRetry++, 5)))); } });
     },
-    async refresh() {
-      if (w.location.hash.indexOf('#/beranda') !== 0 || !w.Feed) return;
-      clearTimeout(this.refreshTimer);
-      this.refreshTimer = setTimeout(() => { if (!w.Feed) return; if (w.Feed.busy) this.refresh(); else w.Feed.load(1); }, 450);
+    refresh() {
+      if (stopped || w.document.hidden || w.location.hash.indexOf('#/beranda') !== 0 || !w.Feed) return;
+      refreshPending = true;
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => this.flushRefresh(), 650);
+    },
+    async flushRefresh() {
+      if (stopped || !refreshPending || w.document.hidden || w.location.hash.indexOf('#/beranda') !== 0 || !w.Feed) return;
+      if (refreshInFlight || w.Feed.busy) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => this.flushRefresh(), 1200); return; }
+      refreshPending = false; refreshInFlight = true;
+      try { await w.Feed.load(1); }
+      finally { refreshInFlight = false; if (refreshPending) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => this.flushRefresh(), 500); } }
     },
     async updateBadge() {
       try { const n = await this.unreadCount(); if (w.JWSetNotifBadge) w.JWSetNotifBadge(n); } catch (_) {}
     },
     stop() {
-      if (!this.channel) return;
-      w.JW_SUPABASE_READY.then(sb => sb.removeChannel(this.channel)).catch(() => {});
-      this.channel = null;
+      stopped = true; clearTimeout(refreshTimer); clearTimeout(channelRetryTimer); refreshPending = false; channelRetryTimer = 0;
+      const ch = this.channel; this.channel = null;
+      if (ch && w.JW_SUPABASE_READY) w.JW_SUPABASE_READY.then(sb => sb.removeChannel(ch)).catch(() => {});
     }
   };
   w.JWSocialFeed = api;

@@ -10,15 +10,17 @@ function now(){return Date.now()+off}
 function hs(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16)}
 function uid(){try{return window.JW_AUTH_UID||ME.id}catch(e){return null}}
 function mk(L,ev,d,w,p){var l=L[L.length-1]||{};return{s:(l.s||0)+1,t:w,m:Math.round(p),ev:ev,d:d,dev:dev,u:uid(),h:hs((l.h||"")+ev+JSON.stringify(d||0)+w)}}
-function log(ev,d){var L=rd(K.log,[]),w=Date.now(),p=performance.now(),gap=(p-lp)-(w-lw);
+function appendLog(ev,d){var L=rd(K.log,[]),w=Date.now(),p=performance.now(),gap=(p-lp)-(w-lw);
  if(gap>120000){clk++;L.push(mk(L,"clock_back",{sec:Math.round(gap/1000)},w,p))}
  lw=w;lp=p;L.push(mk(L,ev,d,w,p));if(L.length>1500)L=L.slice(-1500);wr(K.log,L);return L[L.length-1]}
+/* Web Locks membuat alokasi nomor urut append-only atomik lintas tab pada browser modern. */
+function log(ev,d){if(navigator.locks&&navigator.locks.request)return navigator.locks.request("jw-log-"+dev,{mode:"exclusive"},function(){return appendLog(ev,d)}).then(function(e){sync();return e}).catch(function(e){console.warn("Kunci pencatatan lintas tab gagal; memakai pencatatan lokal:",e&&e.message||e);var r=appendLog(ev,d);sync();return r});var r=appendLog(ev,d);sync();return r}
 /* ---- Sinkronisasi (rev. 1.8.3): sesi dicek lokal dulu, jeda bertingkat saat gagal, penunjuk maju mengikuti last_seq server ---- */
-var fails=0,tmr=0,tries=rd(K.try,{}),MAXTRY=5;
+var fails=0,tmr=0,tries=rd(K.try,{}),MAXTRY=5,syncLockPending=false;
 function jeda(){var b=Math.min(600000,2000*Math.pow(2,Math.min(fails,9)));return Math.round(b*(0.75+Math.random()*0.5))}
 function again(ms){clearTimeout(tmr);tmr=setTimeout(sync,ms)}
 function authErr(e){var st=+(e&&e.status)||0,c=String(e&&e.code||"");return st===401||st===403||c==="42501"||c==="28000"||c==="PGRST301"||c==="PGRST303"}
-function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;
+function syncUnlocked(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="undefined"?APP_CONFIG:null;
  if(!C)return;
  var sy=+rd(K.syn,0),it=rd(K.log,[]).filter(function(e){return e.s>sy}).slice(0,500);if(!it.length)return;
  var send;
@@ -34,7 +36,7 @@ function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="und
   send=fetch(C.API_BASE_URL+"/sync",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({dev:dev,sent:Date.now(),items:it})}).then(function(r){if(!r.ok){var e=new Error("http");e.status=r.status;throw e}return r.json().catch(function(){return{}})});
  }else return;
  var maju=false,stop=false;
- send.then(function(j){
+ return send.then(function(j){
   var ok=Number(j&&j.diterima||0),dup=Number(j&&j.duplikat||0),gal=Number(j&&j.galat||0),lew=Number(j&&j.dilewati||0);
   var last=Number(j&&(j.last_seq||j.terakhir)||0),to=sy;
   if(gal===0&&lew===0&&ok+dup===it.length)to=it[it.length-1].s;       /* semua beres */
@@ -55,7 +57,8 @@ function sync(){if(busy||!navigator.onLine)return;var C=typeof APP_CONFIG!=="und
   var more=rd(K.log,[]).some(function(e){return e.s>+rd(K.syn,0)});
   if(more)again(fails?jeda():900)})}
 
-function rec(ev,d){var e=log(ev,d);sync();return e}
+function sync(){if(!navigator.locks||!navigator.locks.request)return syncUnlocked();if(syncLockPending)return;syncLockPending=true;return navigator.locks.request("jw-sync-"+dev,{mode:"exclusive",ifAvailable:true},function(lock){syncLockPending=false;if(!lock)return;return syncUnlocked()}).catch(function(e){syncLockPending=false;console.warn("Kunci sinkronisasi lintas tab tidak tersedia:",e&&e.message||e);return syncUnlocked()})}
+function rec(ev,d){return log(ev,d)}
 function gps(){return new Promise(function(ok){if(!navigator.geolocation)return ok({err:"na"});var dn=0,t=setTimeout(function(){if(!dn){dn=1;ok({err:"timeout"})}},9000);
  navigator.geolocation.getCurrentPosition(function(p){if(dn)return;dn=1;clearTimeout(t);ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),ts:p.timestamp})},
  function(e){if(dn)return;dn=1;clearTimeout(t);ok({err:e&&e.code===1?"denied":"fail"})},{enableHighAccuracy:true,timeout:8000,maximumAge:20000})})}
@@ -68,7 +71,7 @@ document.addEventListener("paste",function(e){if(!cur)return;cur.paste++;var t="
  log("paste",{f:(e.target&&e.target.dataset&&e.target.dataset.f)||null,n:t.length})},true);
 document.addEventListener("drop",function(){if(cur)cur.drop++},true);
 document.addEventListener("visibilitychange",function(){if(cur&&document.hidden)cur.hid++});
-addEventListener("online",sync);
+addEventListener("online",sync);addEventListener("storage",function(e){if(e.key===K.log||e.key===K.syn)sync()});
 function pending(){var sy=+rd(K.syn,0);return rd(K.log,[]).filter(function(e){return e.s>sy&&(e.ev==="house_add"||e.ev==="house_edit"||e.ev==="house_del"||String(e.ev).indexOf("task_")===0)}).length}
 window.JWCore={pending:pending,gps:gps,now:now,begin:begin,end:end,rec:rec,log:log,sync:sync,archive:archive,dev:dev,dump:function(){return{dev:dev,log:rd(K.log,[]),arsip:rd(K.arc,[])}}};
 var tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(_){}
