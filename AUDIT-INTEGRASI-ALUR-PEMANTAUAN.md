@@ -77,3 +77,25 @@ Foto tetap memakai `JWPhoto.capture()`: kamera langsung, kompresi JPEG, hash, an
 ## Batas pengujian
 
 Belum dilakukan transaksi uji end-to-end menggunakan akun kader sungguhan, unggah foto ke Storage produksi, atau pemeriksaan tampilan pada perangkat Android fisik. Sinkronisasi mengikuti jalur produksi yang sudah ada, tetapi keberhasilan operasional akhir perlu diverifikasi melalui staging atau satu akun uji yang disetujui.
+
+## Integrasi sumber HTML interaktif terbaru (revisi v31)
+- Alur pemeriksaan yang dibuka dari tombol **Periksa Rumah Baru** kini menggunakan file `pemantauan-jentik-interaktif.html`, yaitu salinan dari HTML frontend interaktif yang diberikan pengguna; bukan renderer lama JUMANTIK QUEST.
+- Langkah input nama kader dihilangkan. Nama kader diambil dari profil akun; alur dimulai dari panduan.
+- Penyimpanan demo `jw-demo-houses`, `jw-demo-alamat`, dan `jw-demo-who` tidak lagi digunakan untuk laporan. Submit dikirim ke aplikasi induk melalui same-origin message bridge.
+- Aplikasi induk memetakan jawaban ke record `rumah_periksa`, menyimpan event `house_add` melalui `JWCore.rec`, menyimpan checklist pada `meta.chk`, dan memicu sinkronisasi.
+- Foto dari alur interaktif diimpor ulang melalui `JWPhoto.importDataUrl`, diberi metadata waktu/GPS/hash dan masuk antrean IndexedDB/Storage yang sudah ada.
+- Service worker cache dinaikkan ke `jw-cache-social-v31` dan file alur baru dimasukkan ke precache.
+
+
+## Penguatan kesinambungan sesi (v32)
+
+- Draft alur HTML interaktif disimpan ke IndexedDB `jw_inspection_drafts`, dipisahkan berdasarkan UID akun; termasuk langkah aktif, jawaban, pilihan kontainer, catatan, dan foto sementara (data URL).
+- Draft ditulis saat perubahan input, perpindahan langkah, render, saat halaman disembunyikan, dan `pagehide`; pemulihan dilakukan sebelum tampilan alur dirender.
+- Draft tidak dibersihkan saat kamera dibatalkan, upload gagal, atau proses simpan ditolak. Draft baru dibersihkan setelah aplikasi induk mengonfirmasi laporan tersimpan.
+- Penyimpanan daftar laporan lokal kini mengembalikan status berhasil/gagal. Gagal tulis tidak lagi diabaikan diam-diam; laporan baru tidak diakui tersimpan bila persistensi lokal gagal.
+- State wizard aplikasi induk ikut dimasukkan ke snapshot lokal, sehingga halaman induk dapat memulihkan konteks navigasi dan formulir aktif.
+- Lapisan log `JWCore` sekarang melaporkan kegagalan tulis antrean lokal, bukan menganggap event sudah tercatat. Cache service worker dinaikkan ke v32.
+
+### Batas verifikasi v32
+
+Pemeriksaan sintaks JavaScript dan pemeriksaan statis integrasi dilakukan. Belum dilakukan uji kamera fisik Android, kill-process/relaunch pada perangkat, quota/storage pressure di browser nyata, ataupun transaksi multi-kader end-to-end ke Supabase produksi. Karena itu, jaminan pemulihan bergantung pada IndexedDB/localStorage browser yang masih tersedia dan tidak dihapus pengguna/sistem; tidak ada aplikasi web yang dapat menjamin pemulihan jika data situs dihapus atau storage perangkat rusak/dinonaktifkan.

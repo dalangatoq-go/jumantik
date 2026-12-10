@@ -2,7 +2,7 @@
 (function(){"use strict";
 var K={log:"jw_log_v1",syn:"jw_synced_v1",dev:"jw_dev_v1",arc:"jw_arsip_v1",off:"jw_srvoff_v1",try:"jw_synctry_v1",bad:"jw_syncbad_v1"};
 function rd(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
-function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error("Jumantik storage write failed",k,e);return false}}
 var dev;try{dev=localStorage.getItem(K.dev)}catch(e){}
 if(!dev){dev="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem(K.dev,dev)}catch(e){}}
 var off=+rd(K.off,0),lw=Date.now(),lp=performance.now(),cur=null,clk=0,busy=0;
@@ -12,7 +12,7 @@ function uid(){try{return window.JW_AUTH_UID||ME.id}catch(e){return null}}
 function mk(L,ev,d,w,p){var l=L[L.length-1]||{};return{s:(l.s||0)+1,t:w,m:Math.round(p),ev:ev,d:d,dev:dev,u:uid(),h:hs((l.h||"")+ev+JSON.stringify(d||0)+w)}}
 function appendLog(ev,d){var L=rd(K.log,[]),w=Date.now(),p=performance.now(),gap=(p-lp)-(w-lw);
  if(gap>120000){clk++;L.push(mk(L,"clock_back",{sec:Math.round(gap/1000)},w,p))}
- lw=w;lp=p;L.push(mk(L,ev,d,w,p));if(L.length>1500)L=L.slice(-1500);wr(K.log,L);return L[L.length-1]}
+ lw=w;lp=p;L.push(mk(L,ev,d,w,p));if(L.length>1500)L=L.slice(-1500);if(!wr(K.log,L))throw new Error("Antrean sinkronisasi tidak dapat disimpan di perangkat. Kosongkan ruang penyimpanan sebelum melanjutkan.");return L[L.length-1]}
 /* Web Locks membuat alokasi nomor urut append-only atomik lintas tab pada browser modern. */
 function log(ev,d){if(navigator.locks&&navigator.locks.request)return navigator.locks.request("jw-log-"+dev,{mode:"exclusive"},function(){return appendLog(ev,d)}).then(function(e){sync();return e}).catch(function(e){console.warn("Kunci pencatatan lintas tab gagal; memakai pencatatan lokal:",e&&e.message||e);var r=appendLog(ev,d);sync();return r});var r=appendLog(ev,d);sync();return r}
 /* ---- Sinkronisasi (rev. 1.8.3): sesi dicek lokal dulu, jeda bertingkat saat gagal, penunjuk maju mengikuti last_seq server ---- */
