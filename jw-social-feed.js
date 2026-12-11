@@ -231,7 +231,7 @@
       if (stopped || !refreshPending || w.document.hidden || w.location.hash.indexOf('#/beranda') !== 0 || !w.Feed) return;
       if (refreshInFlight || w.Feed.busy) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => this.flushRefresh(), 1200); return; }
       refreshPending = false; refreshInFlight = true;
-      try { await w.Feed.load(1); }
+      try { if (w.Feed.soft) await w.Feed.soft(); else await w.Feed.load(1); }
       finally { refreshInFlight = false; if (refreshPending) { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => this.flushRefresh(), 500); } }
     },
     async updateBadge() {
