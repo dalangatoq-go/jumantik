@@ -1,4 +1,4 @@
-/* Jumantik Warakas — social feed adapter (Supabase, team-scoped) */
+/* Jumantik Warakas — social feed adapter (Supabase, global untuk semua pengguna aktif) */
 (function (w) {
   'use strict';
   const PAGE_SIZE = 10;
@@ -11,7 +11,7 @@
   };
   const message = (err, fallback) => {
     const s = String((err && (err.message || err.details || err.hint)) || fallback || 'Terjadi kesalahan.');
-    if (/row-level security|permission denied|42501/i.test(s)) return 'Akses tidak diizinkan. Pastikan akun dan wilayah koordinasi aktif.';
+    if (/row-level security|permission denied|42501/i.test(s)) return 'Akses tidak diizinkan. Pastikan akun Anda aktif.';
     if (/duplicate key|unique constraint/i.test(s)) return 'Tindakan ini sudah tercatat.';
     if (/network|fetch/i.test(s)) return 'Koneksi internet bermasalah. Coba lagi.';
     return s;
