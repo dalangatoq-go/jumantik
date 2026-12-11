@@ -1331,6 +1331,24 @@ html,body{background-color:var(--jw-canvas,#eeeff7)}
 #pin{top:env(safe-area-inset-top,0px)!important}
 </style>
 
+<style id="jw-post-detail-css">
+#feed .gal img[data-pi]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#feed .gal img[data-pi]:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+#sh h3 .pdt-ttl{flex:1;min-width:0;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sh h3 .pdt-sp{width:40px;flex:none}
+#sh>div:has(.pdt){padding-bottom:0}
+#sh .pdt{margin:0 -18px;display:flex;flex-direction:column;min-height:calc(100dvh - 64px - env(safe-area-inset-top));background:#fff}
+#sh .pdt .ph{padding-bottom:4px}
+#sh .pdt .hd{margin:4px 0 0}
+#sh .pdt .tx{font-size:16.5px;line-height:1.5;margin:12px 0 10px}
+#sh .pdt-photos{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+#sh .pdt-photos img{width:100%;height:auto;max-height:80vh;max-height:80dvh;object-fit:contain;background:#14141c;display:block}
+#sh .pdt .st{padding-top:14px}
+#sh .pdt .ac button[aria-pressed="true"],#sh .pdt .ac button.on{color:#2865d7;font-weight:800}
+#sh .pdt .cm{flex:1;display:flex;flex-direction:column}
+#sh .pdt .cm .cf{margin:auto -18px 0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:#fff;border-top:1px solid #eeeef2}
+@media(min-width:900px){#sh .pdt{margin:0 -28px}#sh .pdt .cm .cf{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}}
+</style>
 </head><body class="bgl">
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M9 16.200 4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z"/></symbol><symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.800l5.600-5.600L12 4l-8 8 8 8 1.400-1.400L7.800 13H20z"/></symbol><symbol id="drop" viewBox="0 0 24 24"><path d="M12 2.700c-3.500 4.300-6 7.600-6 10.800a6 6 0 0 0 12 0c0-3.200-2.500-6.500-6-10.800z"/></symbol><symbol id="trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z"/></symbol><symbol id="pipe" viewBox="0 0 24 24"><path d="M3 9h12a3 3 0 0 1 3 3v3h3v2h-5v-5a1 1 0 0 0-1-1H3z"/></symbol><symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.500L18.500 9zM8 13h8v2H8zm0 4h8v2H8z"/></symbol><symbol id="bug" viewBox="0 0 24 24"><path d="M12 7a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4zM4 12h3v2H4zm13 0h3v2h-3zM5 7l2.500 2L6 10.500 3.500 8.500zm14 0-1.500 1.500L16.500 10 19 8zM5 18l2.500-2 1.500 1.500-2.500 2zm14 0-2.500-2-1.500 1.500 2.500 2zM9 4h6v2H9z"/></symbol><symbol id="img" viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.500 13.500l2.500 3 3.500-4.500 4.500 6H5z"/></symbol><symbol id="warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></symbol><symbol id="search" viewBox="0 0 24 24"><path d="M15.500 14h-.8l-.3-.3A6.500 6.500 0 1 0 14 15.500l.3.3v.8l5 5 1.500-1.500zm-6 0a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z"/></symbol><symbol id="pin-icon" viewBox="0 0 24 24"><path d="M16 9V4h1V2H7v2h1v5l-2 2v2h5.200v7h1.600v-7H18v-2z"/></symbol><symbol id="mute" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zM4.300 3 3 4.300l3.300 3.300C6.100 8.100 6 8.600 6 9.200V16l-2 2v1h14.700l1.900 1.900 1.300-1.300zM18 15.500V11c0-3.100-1.600-5.600-4.500-6.300V3.500a1.500 1.500 0 0 0-3 0v1.200c-.6.100-1.100.4-1.600.7z"/></symbol><symbol id="mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.900V21h2v-3.100A7 7 0 0 0 19 11z"/></symbol><symbol id="attach" viewBox="0 0 24 24"><path d="M16.500 6v11.500a4 4 0 0 1-8 0V5a2.500 2.500 0 0 1 5 0v10.500a1 1 0 0 1-2 0V6H10v9.500a2.500 2.500 0 0 0 5 0V5a4 4 0 0 0-8 0v12.500a5.500 5.500 0 0 0 11 0V6z"/></symbol><symbol id="newchat" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-3 9h-4v4h-2v-4H7V9h4V5h2v4h4z"/></symbol><symbol id="tk2" viewBox="0 0 24 24"><path d="M.4 13.400 6 19l1.400-1.400L1.800 12m20.400-6.600L11.700 16l-4.200-4.200-1.400 1.400 5.600 5.800L23.700 7M18 7l-1.400-1.400-6.300 6.300 1.400 1.400z"/></symbol><symbol id="grp" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.300 0-7 1.200-7 3.500V19h14v-2.500C15 14.200 10.300 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.200.8 2 2 2 3.400V19h6v-2.500c0-2.300-4.700-3.500-7-3.500z"/></symbol><symbol id="qc" viewBox="0 0 64 64"><path d="M22 10l-4 7H10a6 6 0 0 0-6 6v28a6 6 0 0 0 6 6h44a6 6 0 0 0 6-6V23a6 6 0 0 0-6-6h-8l-4-7z" fill="#6665d3"/><circle cx="32" cy="37" r="12.500" fill="#fff"/><circle cx="32" cy="37" r="7" fill="#6665d3"/></symbol>
@@ -1687,7 +1705,7 @@ const Feed={cursor:0,next:0,busy:0,posts:[],open:{},
  html(p){const u=user(p.user_id),ph=(p.photo?[p.photo]:(p.media||[]).map(i=>/^https?:/i.test(i)?i:IMG.p[i]).filter(Boolean)),n=ph.length;
   return`<article class="card" data-id="${esc(p.id)}"><div class="ph"><div class="hd" data-uid="${esc(p.user_id)}" style="cursor:pointer">${face(u)}<div class="sp"><b>${esc(u.nama)}${u.verified?ico("ok"):""}<span class="rl">${esc(Perm.roles[u.role]||"")}</span></b><small>${ago(p.created_at)}${p.edited_at?" · Diedit":""} · ${ico("globe")}${u.wilayah?" · "+esc(u.wilayah):""}</small></div><button class="mm" data-a="menu" aria-label="Menu lainnya">${ico("more")}</button></div>
   <div class="tx">${tag(p.content)}</div></div>
-  ${n?`<div class="gal ${n>1?"g3":"g1"}">${ph.map(s=>`<img src="${esc(s)}" loading="lazy" decoding="async" alt="Dokumentasi kegiatan">`).join("")}</div>`:""}
+  ${n?`<div class="gal ${n>1?"g3":"g1"}">${ph.map((s,i)=>`<img src="${esc(s)}" data-pi="${i}" role="button" tabindex="0" aria-label="Buka detail postingan" loading="lazy" decoding="async" alt="Dokumentasi kegiatan">`).join("")}</div>`:""}
   <div class="st"><span class="l">${this.lc(p)}</span><span>${p.cc} Komentar · ${p.shares} Dibagikan</span></div>
   <div class="ac"><button data-a="like" aria-pressed="${p.reacted?"true":"false"}" class="${p.reacted?"on":""}">${ico("like")}Suka</button><button data-a="cm">${ico("chat")}Komentar</button><button data-a="share">${ico("share")}Bagikan</button></div>
   <div class="cm" hidden></div></article>`},
@@ -1715,11 +1733,12 @@ const Feed={cursor:0,next:0,busy:0,posts:[],open:{},
  pill(n){let b=$("#feedNew");if(!b){b=document.createElement("button");b.id="feedNew";b.type="button";b.className="feed-new";b.onclick=()=>{Feed.addNew();window.scrollTo({top:0,behavior:"smooth"})};document.body.appendChild(b)}b.textContent="↑ "+n+" postingan baru"},
  onEvent(e){if(e.type==="post"){this.posts.unshift(e.post);this.render()}}};window.Feed=Feed;window.JWFeedRefreshUI=function(){if(location.hash.indexOf("#/beranda")===0&&Feed.posts.length)Feed.render()};
 let io;function obs(){const m=$("#more");if(!m||Feed.next==null)return;io&&io.disconnect();io=new IntersectionObserver(es=>{if(es[0].isIntersecting)Feed.load()},{rootMargin:"300px"});io.observe(m)}
-$("#feed").addEventListener("click",async e=>{
+const feedClick=async e=>{
  if(e.target.id==="rt")return Feed.load(1);
  if(e.target.id==="rt2")return Feed.load();
+ const im=e.target.closest(".gal img[data-pi]");if(im){const ar=im.closest("article");if(ar&&window.PostDetail)PostDetail.open(ar.dataset.id,+im.dataset.pi||0);return}
  const b=e.target.closest("[data-a]"),art=e.target.closest("article");if(!b||!art)return;
- const p=Feed.posts.find(x=>x.id===art.dataset.id),a=b.dataset.a;
+ const p=Feed.posts.find(x=>x.id===art.dataset.id)||(window.PostDetail&&PostDetail.cur&&PostDetail.cur.id===art.dataset.id?PostDetail.cur:null),a=b.dataset.a;if(!p)return;
  if(a==="like"){if(b.dataset.busy)return;b.dataset.busy="1";p.reacted=p.reacted?0:1;(b.classList.toggle("on",!!p.reacted),b.setAttribute("aria-pressed",p.reacted?"true":"false"));art.querySelector(".st .l").innerHTML=Feed.lc(p);
    try{await Api().react(p.id,p.reacted)}catch(x){p.reacted=p.reacted?0:1;(b.classList.toggle("on",!!p.reacted),b.setAttribute("aria-pressed",p.reacted?"true":"false"));art.querySelector(".st .l").innerHTML=Feed.lc(p);toast(x.message)}finally{delete b.dataset.busy}}
  else if(a==="cm")Feed.cm(art,p);
@@ -1734,11 +1753,41 @@ $("#feed").addEventListener("click",async e=>{
   ${Perm.can(ME,"delete",p)?`<li class="d" data-m="del">${ico("x")}Hapus postingan${p.user_id!==ME.id?" (moderasi)":""}</li>`:""}</ul>`);
   $("#sh ul").onclick=async ev=>{const el=ev.target.closest("[data-m]");if(!el)return;const m=el.dataset.m;
    if(m==="prof"){closeSheet();window.UserProf.open(p.user_id)}
-   else if(m==="det")sheet(`<h3>${esc(u.nama)}<button data-x>${ico("x")}</button></h3><div class="tx">${tag(p.content)}</div><small style="color:var(--mu)">${ago(p.created_at)}${u.wilayah?" · "+esc(u.wilayah):""}</small>`);
+   else if(m==="det")PostDetail.open(p.id);
    else if(m==="edit"){sheet(`<h3>Edit postingan<button data-x aria-label="Tutup">${ico("x")}</button></h3><form id="feedEditForm" class="feed-edit-form"><textarea name="content" maxlength="5000" required>${esc(p.content)}</textarea><small>Perubahan akan langsung terlihat oleh semua pengguna.</small><button class="se-cta" type="submit">Simpan perubahan</button></form>`);$("#feedEditForm").onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const text=new FormData(ev.currentTarget).get("content");const saved=await Api().updatePost(p.id,text);p.content=String(text).trim();p.edited_at=saved.edited_at||Date.now();closeSheet();Feed.render();toast("Postingan diperbarui")}catch(x){toast(x.message);btn.disabled=false}}}
    else if(m==="rep")try{await Api().report(p.id,"user_report");closeSheet();toast("Laporan terkirim. Terima kasih.")}catch(x){closeSheet();toast(x.message)}
-   else if(m==="del"){if(!confirm("Hapus postingan ini?"))return;try{await Api().remove(p.id);Feed.posts=Feed.posts.filter(z=>z!==p);closeSheet();Feed.render();toast("Postingan dihapus")}catch(x){closeSheet();toast(x.message)}}}}});
-$("#feed").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.matches&&e.target.matches(".cf input")){e.preventDefault();const b=e.target.closest(".cf").querySelector('[data-a="send"]');if(b&&!b.disabled)b.click()}});
+   else if(m==="del"){if(!confirm("Hapus postingan ini?"))return;try{await Api().remove(p.id);Feed.posts=Feed.posts.filter(z=>z!==p);closeSheet();Feed.render();toast("Postingan dihapus")}catch(x){closeSheet();toast(x.message)}}}}};
+$("#feed").addEventListener("click",feedClick);
+$("#feed").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".gal img[data-pi]")){e.preventDefault();e.target.click();return}if(e.key==="Enter"&&!e.isComposing&&e.target.matches&&e.target.matches(".cf input")){e.preventDefault();const b=e.target.closest(".cf").querySelector('[data-a="send"]');if(b&&!b.disabled)b.click()}});
+/* ===== Detail postingan (gaya Facebook) ===== */
+const PostDetail=(()=>{let cur=null,tok=0;
+const imgs=p=>p.photo?[p.photo]:(p.media||[]).map(i=>/^https?:/i.test(i)?i:IMG.p[i]).filter(Boolean);
+const stat=p=>p.cc+" Komentar · "+p.shares+" Dibagikan";
+function html(p){const u=user(p.user_id),ph=imgs(p);
+ return`<h3><button type="button" data-x aria-label="Kembali">${ico("back")}</button><span class="pdt-ttl">Postingan ${esc(u.nama)}</span><span class="pdt-sp" aria-hidden="true"></span></h3>
+<article class="pdt" data-id="${esc(p.id)}"><div class="ph"><div class="hd" data-uid="${esc(p.user_id)}" style="cursor:pointer">${face(u)}<div class="sp"><b>${esc(u.nama)}${u.verified?ico("ok"):""}<span class="rl">${esc(Perm.roles[u.role]||"")}</span></b><small>${ago(p.created_at)}${p.edited_at?" · Diedit":""} · ${ico("globe")}${u.wilayah?" · "+esc(u.wilayah):""}</small></div></div>${p.content?`<div class="tx">${tag(p.content)}</div>`:""}</div>
+${ph.length?`<div class="pdt-photos">${ph.map((s,i)=>`<img src="${esc(s)}" data-pi="${i}" decoding="async" alt="Foto postingan ${i+1} dari ${ph.length}">`).join("")}</div>`:""}
+<div class="st"><span class="l">${Feed.lc(p)}</span><span>${stat(p)}</span></div>
+<div class="ac"><button type="button" data-a="like" aria-pressed="${p.reacted?"true":"false"}" class="${p.reacted?"on":""}">${ico("like")}Suka</button><button type="button" data-a="cm">${ico("chat")}Komentar</button><button type="button" data-a="share">${ico("share")}Bagikan</button></div>
+<div class="cm"><div class="rpi">Memuat komentar…</div></div></article>`}
+async function open(id,idx){let p=Feed.posts.find(x=>x.id===id);
+ if(!p){const A=Api();if(!A.getPost)return;try{p=await A.getPost(id)}catch(e){return toast(e.message)}if(!p)return toast("Postingan tidak ditemukan.");await window.JWIdentity.publicProfiles([p.user_id].filter(x=>x&&x!==ME.id)).catch(()=>{})}
+ cur=p;const my=++tok;sheet(html(p));
+ const box=document.querySelector("#sh .pdt .cm");
+ if(idx>0){const im=document.querySelector('#sh .pdt-photos img[data-pi="'+idx+'"]');if(im)im.scrollIntoView({block:"start"})}
+ try{p.comments=await Api().listComments(p.id);await window.JWIdentity.publicProfiles(p.comments.map(c=>c.user_id).filter(x=>x&&x!==ME.id)).catch(e=>console.warn("profil komentar gagal",e));if(my!==tok||cur!==p||!box.isConnected)return;Feed.rc(box,p)}
+ catch(e){if(box.isConnected)box.innerHTML=`<div class="rpi">${esc(e.message)}</div>`}}
+function sync(p){const el=document.querySelector('#feed article[data-id="'+CSS.escape(p.id)+'"]');if(!el)return;
+ const lk=el.querySelector('[data-a="like"]');if(lk&&!lk.dataset.busy){lk.classList.toggle("on",!!p.reacted);lk.setAttribute("aria-pressed",p.reacted?"true":"false")}
+ const l=el.querySelector(".st .l");if(l)l.innerHTML=Feed.lc(p);
+ const t=el.querySelector(".st>span:last-child");if(t)t.textContent=stat(p);
+ const box=el.querySelector(".cm");if(box&&!box.hidden&&p.comments){const inp=box.querySelector(".cf input");if(!inp||!inp.value)Feed.rc(box,p)}}
+document.querySelector("#sh").addEventListener("click",e=>{if(!e.target.closest(".pdt"))return;
+ if(e.target.closest('[data-a="cm"]')){const i=document.querySelector("#sh .pdt .cf input");if(i)i.focus();return}
+ feedClick(e)});
+document.querySelector("#sh").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.target.matches&&e.target.matches(".pdt .cf input")){e.preventDefault();const b=e.target.closest(".cf").querySelector('[data-a="send"]');if(b&&!b.disabled)b.click()}});
+new MutationObserver(()=>{if(!document.querySelector("#sh").classList.contains("on")&&cur){const p=cur;cur=null;tok++;sync(p)}}).observe(document.querySelector("#sh"),{attributes:true,attributeFilter:["class"]});
+return{open,get cur(){return cur}}})();window.PostDetail=PostDetail;
 /* ===== Composer ===== */
 let photo=null;
 $("#cb").onclick=()=>$("#cf").click();
