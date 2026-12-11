@@ -1332,6 +1332,11 @@ html,body{background-color:var(--jw-canvas,#eeeff7)}
 </style>
 
 <style id="jw-post-detail-css">
+#more{height:auto;line-height:1.4;padding:6px 0 22px;font-weight:600}
+#more .feed-more{display:block;width:100%;min-height:48px;padding:12px 16px;border:1.5px solid #d9d9ee;border-radius:14px;background:#fff;color:var(--gd);font:inherit;font-weight:700;font-size:15px}
+#more .feed-more:active{background:#efeffb}
+#more .feed-more:disabled{opacity:.7}
+#more .feed-more:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 #feed .gal img[data-pi]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #feed .gal img[data-pi]:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 #sh h3 .pdt-ttl{flex:1;min-width:0;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1693,6 +1698,7 @@ const user=id=>U[id]||{id:id,nama:"Pengguna Jumantik",role:"",wilayah:"",avatar:
 const face=(u,cls)=>u.avatar?`<img src="${esc(u.avatar)}" width="48" height="48" alt="Foto ${esc(u.nama||"pengguna")}" loading="lazy">`:`<span class="ini ${cls||""}">${esc((u.nama||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"?")}</span>`;
 /* ===== Feed ===== */
 const Feed={cursor:0,next:0,busy:0,posts:[],open:{},
+ moreHtml(){return this.next!=null?'<div id="more"><button type="button" class="feed-more" id="feedMore">Tampilkan postingan lainnya</button></div>':'<div id="more">Semua postingan sudah ditampilkan</div>'},
  skel(){return'<div class="card sk1"><i style="width:50%"></i><i></i><i style="width:80%"></i><i style="height:120px"></i></div>'.repeat(2)},
  async load(reset){if(this.busy)return;this.busy=1;const f=$("#feed");
   if(reset){this.posts=[];this.next=0;f.innerHTML=this.skel()}
@@ -1700,8 +1706,8 @@ const Feed={cursor:0,next:0,busy:0,posts:[],open:{},
   catch(e){if(this.posts.length&&!reset){const m=$("#more");if(m)m.innerHTML=`Gagal memuat. <button id="rt2" class="tg-link">Coba lagi</button>`;toast(e.message)}else f.innerHTML=`<div class="card msg"><b>Feed tidak dapat dimuat</b>${esc(e.message)}<br><button id="rt">Coba lagi</button></div>`}
   this.busy=0},
  render(){const f=$("#feed");if(!this.posts.length){f.innerHTML=`<section class="social-empty card" aria-labelledby="feedEmptyTitle"><div class="se-art"><div class="se-orbit se-o1"></div><div class="se-orbit se-o2"></div><div class="se-people"><span>${ico("user")}</span><span>${ico("user")}</span><span>${ico("user")}</span></div><div class="se-bubble">${ico("chat")}</div><div class="se-heart">${ico("hrt")}</div></div><span class="se-kicker">RUANG KEBERSAMAAN KADER</span><h2 id="feedEmptyTitle">Mulai cerita dari sini.</h2><p>Beranda adalah tempat kader saling berbagi kegiatan, dokumentasi pemeriksaan jentik, informasi lingkungan, dan pengalaman menjaga Warakas tetap sehat.</p><div class="se-steps"><div><span>01</span><b>Bagikan kegiatan</b><small>Ceritakan pemeriksaan atau aksi PSN 3M Plus.</small></div><div><span>02</span><b>Saling berinteraksi</b><small>Beri suka, komentar, dan balas cerita kader lain.</small></div><div><span>03</span><b>Bangun kepedulian</b><small>Informasi dan semangat baik menyebar ke seluruh komunitas Jumantik Warakas.</small></div></div><button type="button" class="se-cta" id="feedFirstPost">Buat postingan pertama ${ico("chv")}</button><small class="se-note">Postingan dapat dilihat oleh seluruh pengguna aktif Jumantik Warakas.</small></section>`;const c=$("#feedFirstPost");if(c)c.onclick=()=>{$("#ci").focus({preventScroll:false});window.scrollTo({top:0,behavior:"smooth"})};return}
-  f.innerHTML=this.posts.map(p=>this.html(p)).join("")+(this.next!=null?'<div id="more">Memuat postingan lainnya…</div>':'<div id="more">Anda sudah sampai di akhir</div>');obs();const deep=(location.hash.match(/[?&]post=([^&]+)/)||[])[1];if(deep){const target=document.querySelector('[data-id="'+CSS.escape(decodeURIComponent(deep))+'"]');if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),120)}},
- append(items){const f=$("#feed"),m=$("#more");if(m)m.remove();f.insertAdjacentHTML("beforeend",items.map(p=>this.html(p)).join("")+(this.next!=null?'<div id="more">Memuat postingan lainnya…</div>':'<div id="more">Anda sudah sampai di akhir</div>'));obs()},
+  f.innerHTML=this.posts.map(p=>this.html(p)).join("")+this.moreHtml();obs();const deep=(location.hash.match(/[?&]post=([^&]+)/)||[])[1];if(deep){const target=document.querySelector('[data-id="'+CSS.escape(decodeURIComponent(deep))+'"]');if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),120)}},
+ append(items){const f=$("#feed"),m=$("#more");if(m)m.remove();f.insertAdjacentHTML("beforeend",items.map(p=>this.html(p)).join("")+this.moreHtml());obs()},
  html(p){const u=user(p.user_id),ph=(p.photo?[p.photo]:(p.media||[]).map(i=>/^https?:/i.test(i)?i:IMG.p[i]).filter(Boolean)),n=ph.length;
   return`<article class="card" data-id="${esc(p.id)}"><div class="ph"><div class="hd" data-uid="${esc(p.user_id)}" style="cursor:pointer">${face(u)}<div class="sp"><b>${esc(u.nama)}${u.verified?ico("ok"):""}<span class="rl">${esc(Perm.roles[u.role]||"")}</span></b><small>${ago(p.created_at)}${p.edited_at?" · Diedit":""} · ${ico("globe")}${u.wilayah?" · "+esc(u.wilayah):""}</small></div><button class="mm" data-a="menu" aria-label="Menu lainnya">${ico("more")}</button></div>
   <div class="tx">${tag(p.content)}</div></div>
@@ -1732,10 +1738,11 @@ const Feed={cursor:0,next:0,busy:0,posts:[],open:{},
  addNew(){const fr=this.pend||[];this.pend=null;const pl=$("#feedNew");if(pl)pl.remove();if(!fr.length)return;const known=new Set(this.posts.map(x=>x.id)),add=fr.filter(x=>!known.has(x.id));if(!add.length)return;const wasEmpty=!this.posts.length;this.posts=add.concat(this.posts);if(wasEmpty){this.render();return}$("#feed").insertAdjacentHTML("afterbegin",add.map(x=>this.html(x)).join(""))},
  pill(n){let b=$("#feedNew");if(!b){b=document.createElement("button");b.id="feedNew";b.type="button";b.className="feed-new";b.onclick=()=>{Feed.addNew();window.scrollTo({top:0,behavior:"smooth"})};document.body.appendChild(b)}b.textContent="↑ "+n+" postingan baru"},
  onEvent(e){if(e.type==="post"){this.posts.unshift(e.post);this.render()}}};window.Feed=Feed;window.JWFeedRefreshUI=function(){if(location.hash.indexOf("#/beranda")===0&&Feed.posts.length)Feed.render()};
-let io;function obs(){const m=$("#more");if(!m||Feed.next==null)return;io&&io.disconnect();io=new IntersectionObserver(es=>{if(es[0].isIntersecting)Feed.load()},{rootMargin:"300px"});io.observe(m)}
+let io;function obs(){io&&io.disconnect()}
 const feedClick=async e=>{
  if(e.target.id==="rt")return Feed.load(1);
  if(e.target.id==="rt2")return Feed.load();
+ const mb=e.target.closest("#feedMore");if(mb){if(Feed.busy)return;mb.disabled=true;mb.textContent="Memuat…";return Feed.load()}
  const im=e.target.closest(".gal img[data-pi]");if(im){const ar=im.closest("article");if(ar&&window.PostDetail)PostDetail.open(ar.dataset.id,+im.dataset.pi||0);return}
  const b=e.target.closest("[data-a]"),art=e.target.closest("article");if(!b||!art)return;
  const p=Feed.posts.find(x=>x.id===art.dataset.id)||(window.PostDetail&&PostDetail.cur&&PostDetail.cur.id===art.dataset.id?PostDetail.cur:null),a=b.dataset.a;if(!p)return;
